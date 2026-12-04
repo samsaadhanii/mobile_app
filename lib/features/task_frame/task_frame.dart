@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/domain.dart';
 import '../tools/tool_entries.dart';
+import 'engines_sheet.dart';
 import 'outcome_view.dart';
 import 'task_examples.dart';
 
@@ -59,7 +60,11 @@ class TaskFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final others = engines.where((e) => e != selected).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        // Where there is a choice of engine, the way to ask what it means.
+        actions: [if (engines.length > 1) const EnginesInfoButton()],
+      ),
       body: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [

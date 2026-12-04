@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../app/settings.dart';
 import '../../domain/domain.dart';
 import '../home/recent_inputs.dart';
+import '../intro/intro_screen.dart';
+import '../task_frame/engines_sheet.dart';
 import '../tools/tool_entries.dart';
 import 'about_page.dart';
 import 'contributors_page.dart';
@@ -54,6 +56,10 @@ class SettingsPage extends StatelessWidget {
             label: (v) => engineNames[v]!,
             onChanged: s.setPreferredEngine,
           ),
+          ListTile(
+            title: const Text('About the two engines'),
+            onTap: () => showEnginesSheet(context),
+          ),
           SwitchListTile(
             title: const Text('Keep recent inputs'),
             subtitle: const Text('Stored on this phone only'),
@@ -69,6 +75,13 @@ class SettingsPage extends StatelessWidget {
             onTap: () => context.read<RecentInputs>().clear(),
           ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.slideshow_outlined),
+            title: const Text('Show the introduction'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (route) =>
+                    IntroScreen(onDone: () => Navigator.of(route).pop()))),
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('About'),

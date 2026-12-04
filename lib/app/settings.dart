@@ -68,6 +68,10 @@ enum LearnerLevel {
   final String label;
 }
 
+/// The version of the first-launch introduction (`SCREENS.md` 1.1). Raising it
+/// shows the pages again to everyone who has seen an earlier one.
+const introVersion = 1;
+
 /// The settings model, exposed with `provider`. Every change is written to
 /// the phone before listeners hear about it, and read back at the next start.
 class AppSettings extends ChangeNotifier {
@@ -87,6 +91,7 @@ class AppSettings extends ChangeNotifier {
         _read(LearnerLevel.values, _kLearnerLevel, LearnerLevel.basic);
     textSize =
         _read(TextSizeSetting.values, _kTextSize, TextSizeSetting.normal);
+    introSeen = _prefs.getInt(_kIntroSeen) ?? 0;
   }
 
   static const _kInputScript = 'settings.inputScript';
@@ -96,6 +101,7 @@ class AppSettings extends ChangeNotifier {
   static const _kKeepRecent = 'settings.keepRecentInputs';
   static const _kTextSize = 'settings.textSize';
   static const _kLearnerLevel = 'settings.learnerLevel';
+  static const _kIntroSeen = 'settings.introSeen';
 
   final SharedPreferences _prefs;
 
@@ -106,6 +112,9 @@ class AppSettings extends ChangeNotifier {
   late bool keepRecentInputs;
   late LearnerLevel learnerLevel;
   late TextSizeSetting textSize;
+
+  /// The version of the introduction the user last left; 0 if none.
+  late int introSeen;
 
   static Future<AppSettings> load([SharedPreferences? prefs]) async =>
       AppSettings._(prefs ?? await SharedPreferences.getInstance());
@@ -140,6 +149,12 @@ class AppSettings extends ChangeNotifier {
   Future<void> setKeepRecentInputs(bool v) async {
     keepRecentInputs = v;
     await _prefs.setBool(_kKeepRecent, v);
+    notifyListeners();
+  }
+
+  Future<void> setIntroSeen(int v) async {
+    introSeen = v;
+    await _prefs.setInt(_kIntroSeen, v);
     notifyListeners();
   }
 

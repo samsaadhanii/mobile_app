@@ -26,7 +26,11 @@ const _gam = 'gam1_gamLz_BvAxiH_gawO';
 Future<void> _pumpApp(WidgetTester tester,
     [Map<String, Object> prefs = const {}, EngineSet? engines]) async {
   _tall(tester);
-  SharedPreferences.setMockInitialValues({'settings.displayScript': 'iast', ...prefs});
+  SharedPreferences.setMockInitialValues({
+    'settings.displayScript': 'iast',
+    'settings.introSeen': introVersion,
+    ...prefs,
+  });
   final settings = await AppSettings.load();
   final recent = await RecentInputs.load();
   // Small lists instead of the assets: reading the real files is I/O that
@@ -511,8 +515,11 @@ void main() {
       tester.view.physicalSize = const Size(360, 740);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues(
-          {'settings.textSize': 'larger', 'settings.displayScript': 'iast'});
+      SharedPreferences.setMockInitialValues({
+        'settings.textSize': 'larger',
+        'settings.displayScript': 'iast',
+        'settings.introSeen': introVersion,
+      });
       final settings = await AppSettings.load();
       final recent = await RecentInputs.load();
       await tester.pumpWidget(SamApp(

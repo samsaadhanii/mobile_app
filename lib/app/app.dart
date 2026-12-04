@@ -7,6 +7,7 @@ import '../engines/heritage/heritage_engine.dart';
 import '../engines/samsaadhanii/samsaadhanii_engine.dart';
 import '../features/task_frame/engine_set.dart';
 import '../features/home/dhatu_index.dart';
+import '../features/intro/intro_screen.dart';
 import '../features/home/recent_inputs.dart';
 import '../shared/data/word_lists.dart';
 import 'app_info.dart';
@@ -82,8 +83,23 @@ class SamApp extends StatelessWidget {
             child: KeyboardDismiss(child: child!),
           );
         },
-        home: const AppShell(),
+        home: const _FirstScreen(),
       ),
     );
+  }
+}
+
+/// The introduction until the user has left it once (`SCREENS.md` 1.1), then
+/// the shell.
+class _FirstScreen extends StatelessWidget {
+  const _FirstScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final unseen =
+        context.select<AppSettings, bool>((s) => s.introSeen < introVersion);
+    if (!unseen) return const AppShell();
+    return IntroScreen(
+        onDone: () => context.read<AppSettings>().setIntroSeen(introVersion));
   }
 }

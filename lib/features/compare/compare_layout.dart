@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../task_frame/engines_sheet.dart';
+
 /// The frame of a Compare screen (`SCREENS.md` 5.3): a banner, the toggle for
 /// each engine's own labels, and two columns.
 class CompareLayout extends StatelessWidget {
@@ -44,7 +46,8 @@ class CompareLayout extends StatelessWidget {
       _ => (colors.surfaceContainerHighest, colors.onSurface),
     };
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar:
+          AppBar(title: Text(title), actions: const [EnginesInfoButton()]),
       body: ListView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(12),
