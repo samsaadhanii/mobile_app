@@ -68,6 +68,8 @@ flutter:
    - assets/verblist.json
    - assets/prefix_list.json
    - assets/LICENSE
+   # The Gītā, so the Reader has it offline (tool/make_gita_asset.dart).
+   - assets/ereader/gita/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware

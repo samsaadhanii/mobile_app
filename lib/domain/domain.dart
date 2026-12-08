@@ -10,6 +10,7 @@ export 'fresh_request.dart';
 export 'krt_forms.dart';
 export 'noun_forms.dart';
 export 'outcome.dart';
+export 'reader.dart';
 export 'sandhi.dart';
 export 'sanskrit_text.dart';
 export 'segmentation.dart';

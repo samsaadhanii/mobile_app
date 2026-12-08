@@ -30,6 +30,7 @@ void main() {
         if (f.readAsStringSync().contains("package:http/")) f.path,
     ]..sort();
     expect(users, [
+      'lib/engines/ereader/client.dart',
       'lib/engines/heritage/client.dart',
       'lib/engines/samsaadhanii/client.dart',
     ]);
