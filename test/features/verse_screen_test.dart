@@ -516,6 +516,25 @@ void main() {
         VerbPrayoga.kartari);
   });
 
+  testWidgets('a root inside the brackets is the root: line, prefix, no tag',
+      (tester) async {
+    await pumpWords(tester, [
+      row('सञ्जनयन्', 'सञ्जनयत्{पुं;1;एक(जन्2;शतृ_लट्;दिवादिः)}'),
+      row('प्रदिग्धान्', 'प्रदिग्ध{पुं;2;बहु(अव_दिह्1;क्त;अदादिः)}', at: 2),
+    ]);
+    await openSheet(tester);
+    expect(tester.widget<Text>(find.byKey(const Key('dhatu-line'))).data,
+        'Root जन् · दिवादिः');
+    expect(find.text('Other tags'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await openSheet(tester, 1);
+    expect(find.text('Other tags'), findsNothing);
+    await choose(tester, 'All forms');
+    final screen = tester.widget<KrtFormsScreen>(find.byType(KrtFormsScreen));
+    expect(screen.initialPrefix, 'ava');
+  });
+
   testWidgets('a desiderative, and an unknown prefix, offer no All forms',
       (tester) async {
     await pumpWords(tester, [
@@ -559,7 +578,7 @@ void main() {
     }
     await openSheet(tester);
     expect(tester.widget<Text>(find.byKey(const Key('dhatu-line'))).data,
-        'Root भ्वादिः · परस्मैपदी');
+        'Root क्रीड् · भ्वादिः · परस्मैपदी');
   });
 
   testWidgets("the sheet's root line and other tags", (tester) async {

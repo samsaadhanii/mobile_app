@@ -229,6 +229,9 @@ Tags parseTags(String raw) {
   for (var (i, token) in tokens.indexed) {
     if (i == formAt || token == '-' || token == _krtKey) continue;
     if (token == _ubhayapada) continue;
+    // A root inside the brackets (`जन्2`, `प्र_दिह्1`) is the word's root, read
+    // below; it is not an unknown tag.
+    if (_rootToken.hasMatch(token)) continue;
     if (_indeclinable.contains(token)) {
       indeclinable = true;
       continue;

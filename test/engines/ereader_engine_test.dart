@@ -134,7 +134,8 @@ void main() {
         FeatureKind.lakara,
         FeatureKind.gana,
       ]));
-      expect(tags.unmapped, ['जन्2']);
+      expect(tags.unmapped, isEmpty);
+      expect(tags.root, SanskritText.from('जन्', Script.devanagari));
     });
 
     test('groups in two pieces, and other readings after a slash', () {

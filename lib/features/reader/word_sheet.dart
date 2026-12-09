@@ -148,7 +148,7 @@ String _rootLine(ReaderWord word, Script script) {
       .firstOrNull;
   final dhatu = word.dhatu;
   final parts = dhatu != null
-      ? [dhatu.form, dhatu.gana, dhatu.pada]
+      ? [dhatu.form ?? word.root, dhatu.gana, dhatu.pada]
       : [
           published(FeatureKind.gana) == null &&
                   published(FeatureKind.pada) == null

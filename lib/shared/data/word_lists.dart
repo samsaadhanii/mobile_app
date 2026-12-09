@@ -106,11 +106,17 @@ class PrefixList extends AssetList {
   }
 
   /// The list's key for a prefix as an analysis spells it. आङ् is written आ
-  /// (`A`) by the e-reader and the analyser, and `Af` in the list; the
-  /// generator takes only `Af`. Null when the list has no such prefix.
+  /// (`A`) by the e-reader and the analyser, and `Af` in the list; उद् is
+  /// `ux`, and `uw` in the list. The generator takes only the list's. Null
+  /// when the list has no such prefix.
   String? keyFor(String key) {
     if (_entries.any((e) => e.wx == key)) return key;
-    final joined = key.split('_').map((s) => s == 'A' ? 'Af' : s).join('_');
+    // Per part: the analyser writes आङ् as `A` and उद् as `ux`; the list has
+    // `Af` and `uw`, the only spellings the generator takes.
+    final joined = key
+        .split('_')
+        .map((s) => switch (s) { 'A' => 'Af', 'ux' => 'uw', _ => s })
+        .join('_');
     return joined != key && _entries.any((e) => e.wx == joined) ? joined : null;
   }
 }

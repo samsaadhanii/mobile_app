@@ -82,4 +82,6 @@ const _extraPrefixes = [
   {'wx': 'uw_Af', 'dev': 'उत्_आङ्', 'rom': 'ut_āṅ'},
   {'wx': 'namas', 'dev': 'नमस्', 'rom': 'namas'},
   {'wx': 'wiras', 'dev': 'तिरस्', 'rom': 'tiras'},
+  {'wx': 'Srax', 'dev': 'श्रद्', 'rom': 'śrad'},
+  {'wx': 'anwar', 'dev': 'अन्तर्', 'rom': 'antar'},
 ];
