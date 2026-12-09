@@ -1,9 +1,14 @@
 /// Devanagari <-> WX. Plain Dart, no Flutter.
 ///
+/// ॐ, and a vowel letter straight after a consonant's virama (र्ऋ), are
+/// written with the marks of `wx_marks.dart` so that they come back.
+///
 /// Not covered, so passed through unchanged: nukta (U+093C) and the
 /// precomposed nukta letters, Vedic accents, the daṇḍa and double daṇḍa
 /// (U+0964, U+0965), and every other character outside the tables.
 library;
+
+import 'wx_marks.dart';
 
 const _virama = '्';
 const _zwj = '‍';
@@ -30,7 +35,7 @@ const _vowelSigns = {
 };
 
 const _signs = {
-  'ं': 'M', 'ः': 'H', 'ँ': 'z', 'ऽ': 'Z', 'ॐ': 'oM',
+  'ं': 'M', 'ः': 'H', 'ँ': 'z', 'ऽ': 'Z', 'ॐ': wxOm,
 };
 
 const _digits = '०१२३४५६७८९';
@@ -70,6 +75,9 @@ String devanagariToWx(String text) {
       if (next == _virama) {
         i++;
         if (i < n && (text[i] == _zwj || text[i] == _zwnj)) i++;
+        if (i < n && _independentVowels.containsKey(text[i])) {
+          out.write(wxVowelAfterVirama);
+        }
       } else if (_vowelSigns.containsKey(next)) {
         out.write(_vowelSigns[next]);
         i++;
@@ -108,6 +116,15 @@ String wxToDevanagari(String wx) {
       pending = false;
       out.write(wx.substring(i + 1, j));
       i = j;
+      continue;
+    }
+    if (ch == wxOm || ch == wxVowelAfterVirama) {
+      // Neither is a letter of WX: the consonant before it is closed, and the
+      // vowel after the second is a letter of its own.
+      if (pending) out.write(_virama);
+      pending = false;
+      if (ch == wxOm) out.write('ॐ');
+      i++;
       continue;
     }
     String? consonant;

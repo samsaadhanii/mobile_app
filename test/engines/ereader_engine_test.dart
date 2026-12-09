@@ -229,6 +229,15 @@ void main() {
       expect(line, startsWith('अथैत'));
     });
 
+    test('ॐ and र्ऋ come back as published (Gītā 17.23, नैर्ऋत)', () async {
+      final verses = value(await engine.verses(chapter(gitaId, '17')));
+      final line = deva(verses.singleWhere((v) => v.number == '23').lines.first);
+      expect(line, startsWith('ॐ तत्सदिति'));
+      for (final text in ['नैर्ऋतघ्नमथ', 'नैर्ॠत', 'ॐ शान्तिः']) {
+        expect(deva(sanskrit(text)), text);
+      }
+    });
+
     test('a verse the analysis does not have is found, with no sentences',
         () async {
       expect((await analysisOf('1', '999')).sentences, isEmpty);
@@ -236,12 +245,11 @@ void main() {
 
     test('every verse line goes to WX and back unchanged', () async {
       // Digits come back as Devanagari digits, and zero-width characters are
-      // dropped. ॐ comes back as ओं: WX has no letter for the sign.
+      // dropped.
       String normal(String s) => s
           .replaceAll(RegExp('[​‌‍]'), '')
           .replaceAllMapped(
-              RegExp('[0-9]'), (m) => '०१२३४५६७८९'[int.parse(m[0]!)])
-          .replaceAll('ॐ', 'ओं');
+              RegExp('[0-9]'), (m) => '०१२३४५६७८९'[int.parse(m[0]!)]);
       final rows = (jsonDecode(await bundled('slokas.json')) as List)
           .cast<Map<String, dynamic>>();
       var checked = 0;

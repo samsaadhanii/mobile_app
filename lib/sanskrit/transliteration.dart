@@ -9,6 +9,7 @@ library;
 
 import 'devanagari.dart';
 import 'script.dart';
+import 'wx_marks.dart';
 
 export 'script.dart';
 
@@ -229,23 +230,26 @@ String toWx(String text, Script from) {
   }
 }
 
-/// Converts [wx] to [to].
+/// Converts [wx] to [to]. The marks of `wx_marks.dart` become ॐ and र्ऋ in
+/// Devanagari and their usual spelling in every other script (`oṃ`, `rṛ`).
 String fromWx(String wx, Script to) {
+  if (to == Script.devanagari) return wxToDevanagari(wx);
+  final plain = withoutWxMarks(wx);
   switch (to) {
     case Script.wx:
-      return wx;
+      return plain;
     case Script.devanagari:
       return wxToDevanagari(wx);
     case Script.iast:
-      return _wxToIastTable.apply(wx);
+      return _wxToIastTable.apply(plain);
     case Script.slp1:
-      return _wxToSlp1Table.apply(wx);
+      return _wxToSlp1Table.apply(plain);
     case Script.kyotoHarvard:
-      return _wxToKyotoTable.apply(wx);
+      return _wxToKyotoTable.apply(plain);
     case Script.velthuis:
-      return _wxToVelthuisTable.apply(wx);
+      return _wxToVelthuisTable.apply(plain);
     case Script.itrans:
-      return _wxToItransTable.apply(wx);
+      return _wxToItransTable.apply(plain);
   }
 }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/sanskrit/transliteration.dart';
+import 'package:mobile_app/sanskrit/wx_marks.dart';
 
 /// WX word -> its spelling in each script.
 const _cases = <String, Map<Script, String>>{
@@ -65,11 +66,40 @@ const _cases = <String, Map<Script, String>>{
 };
 
 const _words = [
-  'kqRNa', 'jFAna', 'rAmaH', 'saMskqwam', 'AMSa', 'vAk', 'paFcan',
-  'gacCawi', 'BavawI', 'xevaH', 'puwraH', 'rAmeNa', 'vanam', 'ca',
-  'gaNeSaH', 'mahABArawam', 'BagavaxgIwA', 'yogaH', 'vexaH', 'pqWivI',
-  'Qwu', 'guruH', 'SAswram', 'viRNuH', 'ahaM', 'namaH', 'BUmiH',
-  'gqhe', 'oM', 'sUryaH', 'wawra', 'kRNoWi', 'ASramaH', 'xaMRtrA',
+  'kqRNa',
+  'jFAna',
+  'rAmaH',
+  'saMskqwam',
+  'AMSa',
+  'vAk',
+  'paFcan',
+  'gacCawi',
+  'BavawI',
+  'xevaH',
+  'puwraH',
+  'rAmeNa',
+  'vanam',
+  'ca',
+  'gaNeSaH',
+  'mahABArawam',
+  'BagavaxgIwA',
+  'yogaH',
+  'vexaH',
+  'pqWivI',
+  'Qwu',
+  'guruH',
+  'SAswram',
+  'viRNuH',
+  'ahaM',
+  'namaH',
+  'BUmiH',
+  'gqhe',
+  'oM',
+  'sUryaH',
+  'wawra',
+  'kRNoWi',
+  'ASramaH',
+  'xaMRtrA',
 ];
 
 void main() {
@@ -109,7 +139,8 @@ void main() {
     });
     test('anusvara, visarga, candrabindu, avagraha, om', () {
       expect(toWx('अं अः अँ ऽ', Script.devanagari), 'aM aH az Z');
-      expect(toWx('ॐ', Script.devanagari), 'oM');
+      expect(toWx('ॐ', Script.devanagari), wxOm);
+      expect(fromWx(wxOm, Script.devanagari), 'ॐ');
       expect(fromWx('aM aH az Z', Script.devanagari), 'अं अः अँ ऽ');
     });
     test('digits', () {
@@ -170,6 +201,82 @@ void main() {
     });
   });
 
+  group('the marks for ॐ and a vowel letter after a virama (U41)', () {
+    const om = wxOm, join = wxVowelAfterVirama;
+
+    test('Devanagari to WX writes them', () {
+      expect(toWx('ॐ', Script.devanagari), om);
+      expect(toWx('नैर्ऋत', Script.devanagari), 'nEr${join}qwa');
+      expect(toWx('निर्ॠ', Script.devanagari), 'nir${join}Q');
+      expect(toWx('क्‍ऋ', Script.devanagari), 'k${join}q');
+      expect(toWx('क्ए', Script.devanagari), 'k${join}e');
+      // Not a vowel after a virama: no mark.
+      expect(toWx('रृ', Script.devanagari), 'rq');
+      expect(toWx('र्कृ', Script.devanagari), 'rkq');
+      expect(toWx('कृ', Script.devanagari), 'kq');
+    });
+
+    test('and back to Devanagari', () {
+      for (final text in ['ॐ', 'नैर्ऋत', 'निर्ॠ', 'क्ए', 'ॐ तत्सत्', 'रृ']) {
+        expect(fromWx(toWx(text, Script.devanagari), Script.devanagari), text);
+      }
+      // A consonant before ॐ is closed.
+      expect(fromWx('k$om', Script.devanagari), 'क्ॐ');
+      // Without the mark the old reading stays.
+      expect(fromWx('nErqwa', Script.devanagari), 'नैरृत');
+    });
+
+    test('in every other script they are spelt as usual', () {
+      final spelt = {
+        Script.wx: ('oM', 'nErqwa'),
+        Script.iast: ('oṃ', 'nairṛta'),
+        Script.slp1: ('oM', 'nErfta'),
+        Script.kyotoHarvard: ('oM', 'nairRta'),
+        Script.velthuis: ('oa_m'.replaceAll('a_m', '.m'), 'na_irRta'),
+        Script.itrans: ('oM', 'nairRRita'),
+      };
+      for (final MapEntry(key: script, value: (omText, rrText))
+          in spelt.entries) {
+        expect(fromWx(om, script), isNot(contains(om)), reason: script.name);
+        expect(fromWx('nEr${join}qwa', script), isNot(contains(join)),
+            reason: script.name);
+        expect(fromWx('nEr${join}qwa', script), fromWx('nErqwa', script),
+            reason: script.name);
+        expect(fromWx(om, script), fromWx('oM', script), reason: script.name);
+        if (script == Script.iast) {
+          expect(fromWx(om, script), omText);
+          expect(fromWx('nEr${join}qwa', script), rrText);
+        }
+      }
+    });
+
+    test('text typed in a Roman scheme never makes them', () {
+      for (final script in Script.values.where((s) => s != Script.devanagari)) {
+        for (final text in ['oṃ', 'OM', 'oM', 'nairṛta', 'nairRta']) {
+          final wx = toWx(text, script);
+          expect(wx, isNot(contains(om)), reason: '$text in ${script.name}');
+          expect(wx, isNot(contains(join)), reason: '$text in ${script.name}');
+        }
+      }
+    });
+
+    test('the marks are used nowhere else in lib/', () {
+      final marks = RegExp('[\uE000\uE001]');
+      final offenders = [
+        for (final f in Directory('lib').listSync(recursive: true))
+          if (f is File &&
+              f.path.endsWith('.dart') &&
+              marks.hasMatch(f.readAsStringSync()))
+            f.path,
+      ];
+      expect(offenders, isEmpty);
+    });
+
+    test('withoutWxMarks is the WX of before', () {
+      expect(withoutWxMarks('$om nEr${join}qwa'), 'oM nErqwa');
+    });
+  });
+
   group('Velthuis', () {
     test('both spellings of ś are read', () {
       expect(toWx('aa.m"sa aa.mza', Script.velthuis), 'AMSa AMSa');
@@ -197,9 +304,9 @@ void main() {
   });
 
   group('corpus from assets/verblist.json', () {
-    final verbs = (jsonDecode(File('assets/verblist.json').readAsStringSync())
-            as List)
-        .cast<Map<String, dynamic>>();
+    final verbs =
+        (jsonDecode(File('assets/verblist.json').readAsStringSync()) as List)
+            .cast<Map<String, dynamic>>();
 
     test('Devanagari -> IAST equals the server\'s rom', () {
       final mismatches = [
@@ -237,8 +344,8 @@ void main() {
       'Unicode-Roman-Diacritic': Script.iast,
     };
     final records = (jsonDecode(
-                File('test/fixtures/server_transliteration.json')
-                    .readAsStringSync()) as List)
+            File('test/fixtures/server_transliteration.json')
+                .readAsStringSync()) as List)
         .cast<Map<String, dynamic>>();
 
     // The server's converter reads IAST `ṁ` as anusvara; we read it as
