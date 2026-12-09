@@ -13,6 +13,7 @@ import 'package:mobile_app/features/noun_forms/noun_forms_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fakes/fake_engine.dart';
+import '../fakes/fake_reader.dart';
 
 /// A tall screen, so a whole list is on screen and needs no scrolling.
 void _tall(WidgetTester tester) {
@@ -39,6 +40,7 @@ Future<void> _pumpApp(WidgetTester tester,
     settings: settings,
     recent: recent,
     engines: engines,
+    reader: FakeReader(),
     dhatuIndex: DhatuIndex.fromKeys([_gam, 'paT1_paT_BvAxiH_vyakwAyAM vAci']),
     dhatus: DhatuList.fromEntries([
       ListEntry(_gam, 'गम् (गम्) गतौ भ्वादिः', 'gam (gam) gatau bhvādiḥ'),
@@ -525,6 +527,7 @@ void main() {
       await tester.pumpWidget(SamApp(
         settings: settings,
         recent: recent,
+        reader: FakeReader(),
         dhatuIndex: DhatuIndex.fromKeys([_gam]),
         dhatus: DhatuList.fromEntries(
             [ListEntry(_gam, 'गम् (गम्) गतौ भ्वादिः', 'gam (gam) gatau bhvādiḥ')]),

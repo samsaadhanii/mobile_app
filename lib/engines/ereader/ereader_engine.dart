@@ -7,6 +7,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:isolate';
 
 import '../../domain/domain.dart';
 import 'analysis_adapter.dart';
@@ -73,8 +74,8 @@ class EreaderEngine {
         final (folder, isBundled) = await _folderOf(chapter);
         final key = folder.join('/');
         final index = await (_slokas[key] ??= _kept(
-          () async => indexSlokas(
-              await _rows([...folder, slokasFile], isBundled: isBundled)),
+          () async => _verseIndex(
+              await _body([...folder, slokasFile], isBundled: isBundled)),
           () => _slokas.remove(key),
         ));
         return index[chapter.chapter] ??
@@ -87,8 +88,8 @@ class EreaderEngine {
         final (folder, isBundled) = await _folderOf(verse.chapter);
         final key = folder.join('/');
         final index = await (_analysis[key] ??= _kept(
-          () async => indexAnalysis(_trimmed(
-              await _rows([...folder, analysisFile], isBundled: isBundled))),
+          () async => _wordIndex(
+              await _body([...folder, analysisFile], isBundled: isBundled)),
           () => _analysis.remove(key),
         ));
         return analysisFromRows(
@@ -103,7 +104,9 @@ class EreaderEngine {
           value,
           // The e-reader is Samsaadhanii's own publication.
           ResultSource(
-              engine: EngineId.samsaadhanii, program: program, time: _now()));
+              engine: EngineId.samsaadhanii,
+              program: 'ereader/$program',
+              time: _now()));
     } on _Failed catch (f) {
       return switch (f.outcome) {
         NotFound() => NotFound<T>(),
@@ -131,8 +134,8 @@ class EreaderEngine {
 
   Future<List<CatalogueBook>> _serverCatalogue() => _server ??= _kept(
         () async {
-          final books = parseCatalogue(
-              await _rows([booksFile], isBundled: false));
+          final books = parseCatalogue(_decodeRows(
+              await _body([booksFile], isBundled: false), booksFile));
           if (books.isEmpty) {
             throw const _Failed(ServerFault<Never>('no books in books.json'));
           }
@@ -154,46 +157,54 @@ class EreaderEngine {
     return (folder, isBundled);
   }
 
-  /// The rows of a file: from the app for the Gītā, else from the server.
-  Future<List<Object?>> _rows(List<String> path,
-      {required bool isBundled}) async {
-    final String body;
-    if (isBundled) {
-      body = await _bundled(path.last);
-    } else {
-      final ClientResponse response;
-      try {
-        response = await _client.get(path);
-      } on UnreachableException catch (e) {
-        throw _Failed(Unreachable<Never>(e.message));
-      }
-      // A missing book list is the server's fault, a missing book file is
-      // simply not there.
-      if (response.statusCode == 404 && path.last != booksFile) {
-        throw const _Failed(NotFound<Never>());
-      }
-      if (response.statusCode != 200) {
-        throw _Failed(ServerFault<Never>(
-            'HTTP ${response.statusCode} from ${path.last}'));
-      }
-      body = response.body;
+  /// The text of a file: from the app for the Gītā, else from the server.
+  Future<String> _body(List<String> path, {required bool isBundled}) async {
+    if (isBundled) return _bundled(path.last);
+    final ClientResponse response;
+    try {
+      response = await _client.get(path);
+    } on UnreachableException catch (e) {
+      throw _Failed(Unreachable<Never>(e.message));
     }
-    // One object where a list is expected is taken as a list of one.
-    return switch (jsonDecode(body)) {
+    // A missing book list is the server's fault, a missing book file is
+    // simply not there.
+    if (response.statusCode == 404 && path.last != booksFile) {
+      throw const _Failed(NotFound<Never>());
+    }
+    if (response.statusCode != 200) {
+      throw _Failed(ServerFault<Never>(
+          'HTTP ${response.statusCode} from ${path.last}'));
+    }
+    return response.body;
+  }
+}
+
+// A book's files run to megabytes, so they are decoded and indexed on another
+// isolate and the screen stays responsive. These are top-level functions so
+// that what is sent there is the text alone, not the engine and its client.
+
+Future<Map<String, List<ReaderVerse>>> _verseIndex(String body) =>
+    Isolate.run(() => indexSlokas(_decodeRows(body, slokasFile)));
+
+Future<Map<String, Map<String, List<Row>>>> _wordIndex(String body) =>
+    Isolate.run(
+        () => indexAnalysis(_trimmed(_decodeRows(body, analysisFile))));
+
+/// One object where a list is expected is taken as a list of one.
+List<Object?> _decodeRows(String body, String name) =>
+    switch (jsonDecode(body)) {
       List<Object?> list => list,
       Map<String, Object?> map => [map],
-      _ => throw _Failed(ServerFault<Never>('${path.last} is not a list')),
+      _ => throw _Failed(ServerFault<Never>('$name is not a list')),
     };
-  }
 
-  /// Drops the fields the engine does not read, so a large book held for the
-  /// session takes less memory.
-  List<Object?> _trimmed(List<Object?> rows) => [
-        for (final r in rows)
-          if (r is Row)
-            {
-              for (final k in analysisFields)
-                if (r.containsKey(k)) k: r[k],
-            },
-      ];
-}
+/// Drops the fields the engine does not read, so a large book held for the
+/// session takes less memory.
+List<Object?> _trimmed(List<Object?> rows) => [
+      for (final r in rows)
+        if (r is Row)
+          {
+            for (final k in analysisFields)
+              if (r.containsKey(k)) k: r[k],
+          },
+    ];

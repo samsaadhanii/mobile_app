@@ -56,6 +56,17 @@ ReaderChapterRef chapter(String book, String id, {int part = 1}) =>
     ReaderChapterRef(bookId: book, part: part, subPart: 1, chapter: id);
 
 void main() {
+  test('a result names the file it was read from', () async {
+    final engine = engineWith(FixtureClient());
+    final verses = await engine.verses(chapter(gitaId, '1'));
+    final words = await engine.analysis(chapter(gitaId, '1').verse('1'));
+    expect((verses as Found<List<ReaderVerse>>).source.program,
+        'ereader/slokas.json');
+    expect((words as Found<ReaderVerseAnalysis>).source.program,
+        'ereader/analysis.json');
+    expect(words.source.engine, EngineId.samsaadhanii);
+  });
+
   group('ids', () {
     test('padding does not make another id', () {
       expect(canonicalId('03'), canonicalId('3'));

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,6 +70,57 @@ enum LearnerLevel {
   final String label;
 }
 
+/// Where the user last was in one book (`SCREENS.md` 8.1).
+class ReadingPosition {
+  const ReadingPosition({
+    required this.chapter,
+    required this.verse,
+    required this.bookTitle,
+    this.section = '',
+  });
+
+  final ReaderChapterRef chapter;
+
+  /// The verse's number, as [ReaderVerse.number].
+  final String verse;
+
+  /// As published, so the row can be written before the books have loaded.
+  final String bookTitle;
+
+  /// The published title of the part or sub-part, in a book that has them.
+  final String section;
+
+  Map<String, Object> _toJson() => {
+        'part': chapter.part,
+        'subPart': chapter.subPart,
+        'chapter': chapter.chapter,
+        'verse': verse,
+        'bookTitle': bookTitle,
+        'section': section,
+      };
+
+  /// Null when [stored] is not a position.
+  static ReadingPosition? _fromJson(String bookId, String? stored) {
+    if (stored == null) return null;
+    try {
+      final j = jsonDecode(stored) as Map<String, dynamic>;
+      return ReadingPosition(
+        chapter: ReaderChapterRef(
+          bookId: bookId,
+          part: j['part'] as int,
+          subPart: j['subPart'] as int,
+          chapter: j['chapter'] as String,
+        ),
+        verse: j['verse'] as String,
+        bookTitle: j['bookTitle'] as String,
+        section: j['section'] as String,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 /// The version of the first-launch introduction (`SCREENS.md` 1.1). Raising it
 /// shows the pages again to everyone who has seen an earlier one.
 const introVersion = 1;
@@ -102,6 +155,10 @@ class AppSettings extends ChangeNotifier {
   static const _kTextSize = 'settings.textSize';
   static const _kLearnerLevel = 'settings.learnerLevel';
   static const _kIntroSeen = 'settings.introSeen';
+
+  /// One position per book, under the book's id.
+  static const _kPosition = 'reader.position.';
+  static const _kLastBook = 'reader.lastBook';
 
   final SharedPreferences _prefs;
 
@@ -149,6 +206,24 @@ class AppSettings extends ChangeNotifier {
   Future<void> setKeepRecentInputs(bool v) async {
     keepRecentInputs = v;
     await _prefs.setBool(_kKeepRecent, v);
+    notifyListeners();
+  }
+
+  /// Where the user was in a book; null if never read.
+  ReadingPosition? positionIn(String bookId) => ReadingPosition._fromJson(
+      bookId, _prefs.getString('$_kPosition$bookId'));
+
+  /// The position in the most recently read book.
+  ReadingPosition? get lastReading {
+    final book = _prefs.getString(_kLastBook);
+    return book == null ? null : positionIn(book);
+  }
+
+  /// To be called when a verse is opened.
+  Future<void> setReadingPosition(ReadingPosition p) async {
+    final book = p.chapter.bookId;
+    await _prefs.setString('$_kPosition$book', jsonEncode(p._toJson()));
+    await _prefs.setString(_kLastBook, book);
     notifyListeners();
   }
 

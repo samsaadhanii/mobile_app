@@ -9,9 +9,11 @@ import '../features/task_frame/engine_set.dart';
 import '../features/home/dhatu_index.dart';
 import '../features/intro/intro_screen.dart';
 import '../features/home/recent_inputs.dart';
+import '../features/reader/reader_library.dart';
 import '../shared/data/word_lists.dart';
 import 'app_info.dart';
 import 'app_shell.dart';
+import 'ereader_library.dart';
 import 'keyboard_dismiss.dart';
 import 'settings.dart';
 
@@ -22,6 +24,7 @@ class SamApp extends StatelessWidget {
     required this.settings,
     required this.recent,
     this.engines,
+    this.reader,
     this.dhatuIndex,
     this.dhatus,
     this.prefixes,
@@ -32,6 +35,9 @@ class SamApp extends StatelessWidget {
 
   /// The engines screens use; the two real ones unless a test passes others.
   final EngineSet? engines;
+
+  /// The Reader's books; the e-reader's unless a test passes others.
+  final ReaderLibrary? reader;
 
   /// The bundled lists screens read; the ones read from the assets unless a
   /// test passes others.
@@ -53,6 +59,7 @@ class SamApp extends StatelessWidget {
                 EngineId.heritage: HeritageEngine(),
               }),
         ),
+        Provider<ReaderLibrary>(create: (_) => reader ?? EreaderLibrary()),
         dhatuIndex != null
             ? ChangeNotifierProvider.value(value: dhatuIndex!)
             : ChangeNotifierProvider(create: (_) => DhatuIndex()..load()),

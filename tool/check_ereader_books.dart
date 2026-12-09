@@ -4,10 +4,16 @@
 // files, which are grouped and ordered here on their own, not by the engine.
 // Run by hand from the repository root; never by the app.
 //   dart run tool/check_ereader_books.dart
-// Exits with 1 when anything differs, so it can be rerun after a data release.
+//
+// Differences already looked at are listed in
+// tool/ereader_known_differences.json and printed under "Known". It exits with
+// 1 on a difference that is not listed there, or on a listed one that has gone
+// away (so the list is cleaned when the app or the data is fixed), so it can
+// be rerun after a data release.
 //
 // Not counted as differences, as they do not change what is read: digits
-// written 1 or १, zero-width characters, and spaces at the ends.
+// written 1 or १, zero-width characters, spaces at the ends, and a colon
+// typed for a visarga (स: shown सः).
 
 import 'dart:convert';
 import 'dart:io';
@@ -41,6 +47,7 @@ const _digits = '०१२३४५६७८९';
 
 String normal(String s) => s
     .replaceAll(RegExp('[​‌‍]'), '')
+    .replaceAll(RegExp(r'(?<=[ऀ-ॿ]):'), 'ः')
     .replaceAllMapped(RegExp('[0-9]'), (m) => _digits[int.parse(m[0]!)])
     .trim();
 
@@ -102,6 +109,22 @@ List<Json> inOrder(List<Json> rows) {
   return [for (final e in indexed) e.$2];
 }
 
+const knownFile = 'tool/ereader_known_differences.json';
+
+/// A difference in the text of a verse, as an entry of [knownFile].
+Json textDifference(String book, String chapter, String verse,
+        String published, String shown) =>
+    {
+      'book': book,
+      'chapter': chapter,
+      'verse': verse,
+      'published': published,
+      'shown': shown,
+    };
+
+String keyOf(Json d) => jsonEncode(
+    [d['book'], d['chapter'], d['verse'], d['published'], d['shown']]);
+
 T found<T>(Outcome<T> o, String what) {
   if (o is Found<T>) return o.value;
   stderr.writeln('$what: $o');
@@ -117,14 +140,20 @@ Future<void> main() async {
   final gita = found(await engine.bundledBook(), 'bundled book');
   final books = [gita, ...found(await engine.serverBooks(), 'books.json')];
   final catalogue = parseCatalogue(await client.rows([booksFile]));
-  var allDifferences = 0;
+  final unmatched = [
+    ...(jsonDecode(File(knownFile).readAsStringSync()) as List).cast<Json>(),
+  ];
+  var newDifferences = 0, knownDifferences = 0;
 
   for (final book in books) {
     final entry = catalogue.firstWhere((b) => b.book.id == book.id);
+    // Differences of shape, never known; then differences of text.
     final differences = <String>[];
+    final texts = <Json>[];
     final unmapped = <String, int>{};
     var chapters = 0, verses = 0, analysed = 0;
     var words = 0, supplied = 0, missingTargets = 0;
+    var verseTime = Duration.zero, wordTime = Duration.zero;
 
     if (entry.book != book) {
       differences.add('the list of parts and chapters is not the server\'s');
@@ -147,7 +176,10 @@ Future<void> main() async {
         for (final chapter in sub.chapters) {
           chapters++;
           final published = verseRows[chapter.chapter] ?? {};
+          // The files are already here, so this times the decoding alone.
+          var watch = Stopwatch()..start();
           final outcome = await engine.verses(chapter);
+          if (chapter == sub.chapters.first) verseTime += watch.elapsed;
           final list = outcome is Found<List<ReaderVerse>>
               ? outcome.value
               : <ReaderVerse>[];
@@ -155,6 +187,11 @@ Future<void> main() async {
             ...folder.skip(1),
             'chapter ${chapter.chapter}',
           ].join(' ');
+          if (chapter == sub.chapters.first && list.isNotEmpty) {
+            watch = Stopwatch()..start();
+            await engine.analysis(chapter.verse(list.first.number));
+            wordTime += watch.elapsed;
+          }
           if (list.length != published.length) {
             differences.add(
                 '$at: ${published.length} verses published, ${list.length} read');
@@ -171,9 +208,14 @@ Future<void> main() async {
             final theirs = publishedLines(row).map(normal).toList();
             final ours = verse.lines.map(shown).toList();
             if (theirs.join('\n') != ours.join('\n')) {
-              differences.add('$where: lines differ\n'
-                  '      published ${jsonEncode(theirs)}\n'
-                  '      shown     ${jsonEncode(ours)}');
+              // The lines that differ, or all of them if the counts do.
+              final same = theirs.length == ours.length;
+              String pick(List<String> lines) => [
+                    for (final (i, l) in lines.indexed)
+                      if (!same || theirs[i] != ours[i]) l,
+                  ].join('\n');
+              texts.add(textDifference(
+                  book.id, at, verse.label, pick(theirs), pick(ours)));
             }
 
             final analysis = found(
@@ -189,8 +231,8 @@ Future<void> main() async {
               for (var i = 0; i < rows.length; i++) {
                 final p = normal('${rows[i]['word'] ?? ''}');
                 if (p != shown(mine[i].text)) {
-                  differences.add('$where: word ${i + 1} published '
-                      '"$p", shown "${shown(mine[i].text)}"');
+                  texts.add(textDifference(
+                      book.id, at, verse.label, p, shown(mine[i].text)));
                 }
               }
             }
@@ -215,7 +257,18 @@ Future<void> main() async {
       }
     }
 
-    allDifferences += differences.length;
+    final known = <Json>[];
+    for (final d in texts) {
+      final i = unmatched.indexWhere((k) => keyOf(k) == keyOf(d));
+      if (i < 0) {
+        differences.add('${d['chapter']} verse ${d['verse']}: '
+            '${jsonEncode(d)}');
+      } else {
+        known.add(unmatched.removeAt(i));
+      }
+    }
+    newDifferences += differences.length;
+    knownDifferences += known.length;
     stdout.writeln('\n== ${book.title.published} (${book.id})'
         '${book == gita ? ' [from the app\'s copy]' : ''}');
     stdout.writeln('chapters $chapters, verses $verses, '
@@ -229,12 +282,30 @@ Future<void> main() async {
       stdout.writeln(
           '  ${tags.map((e) => '${e.key} ×${e.value}').join(' | ')}');
     }
+    stdout.writeln('decoding: verses ${verseTime.inMilliseconds} ms, '
+        'analysis ${wordTime.inMilliseconds} ms');
     stdout.writeln('differences: ${differences.length}');
     for (final d in differences) {
       stdout.writeln('  $d');
     }
+    if (known.isNotEmpty) {
+      stdout.writeln('Known: ${known.length}');
+      for (final k in known) {
+        stdout.writeln('  ${k['chapter']} verse ${k['verse']} '
+            '(${k['reason']}): published ${jsonEncode(k['published'])}, '
+            'shown ${jsonEncode(k['shown'])}');
+      }
+    }
   }
 
-  stdout.writeln('\n${books.length} books, $allDifferences differences');
-  exit(allDifferences == 0 ? 0 : 1);
+  if (unmatched.isNotEmpty) {
+    stdout.writeln('\nGone: ${unmatched.length} entries of $knownFile are no '
+        'longer found; remove them.');
+    for (final k in unmatched) {
+      stdout.writeln('  ${jsonEncode(k)}');
+    }
+  }
+  stdout.writeln('\n${books.length} books, $newDifferences new differences, '
+      '$knownDifferences known, ${unmatched.length} gone');
+  exit(newDifferences == 0 && unmatched.isEmpty ? 0 : 1);
 }

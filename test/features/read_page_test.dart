@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_app/app/settings.dart';
 import 'package:mobile_app/features/gita_page/gita_page_screen.dart';
 import 'package:mobile_app/features/read/read_page.dart';
+import 'package:mobile_app/features/reader/reader_library.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../fakes/fake_reader.dart';
 
 /// Stands in for the WebView, which cannot run in widget tests.
 class _FakeView implements GitaPageView {
@@ -37,23 +43,38 @@ void main() {
 
   Future<void> pumpRead(WidgetTester tester) async {
     view = null;
-    await tester.pumpWidget(MaterialApp(home: ReadPage(gitaViewFactory: factory)));
+    // Tall, so that the card after all the books is on screen.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final settings = await AppSettings.load();
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: settings),
+        Provider<ReaderLibrary>(create: (_) => FakeReader()),
+      ],
+      child: MaterialApp(home: ReadPage(gitaViewFactory: factory)),
+    ));
+    await tester.pump();
   }
 
-  testWidgets('the Read tab has its title and the Gītā card with its credit',
+  /// The card of Sarath Oruganti's page.
+  Finder sarathCard() => find.ancestor(
+      of: find.text('Page by Sarath Oruganti'), matching: find.byType(Card));
+
+  testWidgets("Sarath Oruganti's card is still there, with its credit",
       (tester) async {
     await pumpRead(tester);
     expect(find.text('Read'), findsOneWidget);
-    expect(find.byType(Card), findsOneWidget);
-    expect(find.text('Bhagavad Gītā'), findsOneWidget);
+    expect(sarathCard(), findsOneWidget);
     expect(find.text('भगवद्गीता'), findsOneWidget);
-    expect(find.text('Page by Sarath Oruganti'), findsOneWidget);
   });
 
   testWidgets('the card opens the Gītā screen with its title and credit',
       (tester) async {
     await pumpRead(tester);
-    await tester.tap(find.byType(Card));
+    await tester.tap(sarathCard());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(GitaPageScreen), findsOneWidget);
@@ -68,7 +89,7 @@ void main() {
   testWidgets('a progress bar while loading; a message and Retry on failure',
       (tester) async {
     await pumpRead(tester);
-    await tester.tap(find.byType(Card));
+    await tester.tap(sarathCard());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     // Loading until the page says otherwise.
@@ -91,7 +112,7 @@ void main() {
   testWidgets('back goes back in the page first, then leaves the screen',
       (tester) async {
     await pumpRead(tester);
-    await tester.tap(find.byType(Card));
+    await tester.tap(sarathCard());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     view!.canGoBack = true;

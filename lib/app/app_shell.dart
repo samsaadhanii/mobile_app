@@ -18,7 +18,13 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  static const _read = 2;
+
   int _index = 0;
+
+  /// The Read tab is built when first shown, so that the app asks the
+  /// e-reader for its books only then.
+  bool _readShown = false;
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +38,16 @@ class _AppShellState extends State<AppShell> {
           ToolsListPage(
               onOpen: (entry, input, {gender, prefix}) =>
                   openTool(context, entry, input, gender: gender, prefix: prefix)),
-          const ReadPage(),
+          _readShown ? const ReadPage() : const SizedBox.shrink(),
           const SettingsPage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) => setState(() {
+          _index = i;
+          _readShown = _readShown || i == _read;
+        }),
         destinations: const [
           NavigationDestination(
               icon: Icon(Icons.home_outlined),
