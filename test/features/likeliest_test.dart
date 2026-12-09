@@ -484,7 +484,7 @@ void main() {
                 initialInput: word,
                 onOpenTool: opened == null
                     ? null
-                    : (e, input, {gender, prefix}) => opened.add(input))),
+                    : (e, input, {gender, prefix, prayoga}) => opened.add(input))),
       ));
       await tester.pumpAndSettle();
     }

@@ -116,7 +116,7 @@ Future<AppSettings> _pump(
         initialPrefix: initialPrefix,
         onOpenTool: onOpen == null
             ? null
-            : (e, i, {gender, prefix}) =>
+            : (e, i, {gender, prefix, prayoga}) =>
                 onOpen('${e.nameEn}|$i${prefix == null ? '' : '|$prefix'}'),
       ),
     ),

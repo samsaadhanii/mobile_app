@@ -191,7 +191,7 @@ class _VerseScreenState extends State<VerseScreen> {
       appBar: AppBar(
         // A sentence's number is its own: "1000 Sentences · 999".
         title: sentences
-            ? Text('$sentencesTitle · $reference')
+            ? Text('$sentencesTitle ·\u00A0$reference')
             : ReaderBarTitle(bookName(widget.bookTitle), '$under$reference'),
       ),
       body: GestureDetector(

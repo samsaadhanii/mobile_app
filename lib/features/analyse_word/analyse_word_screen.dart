@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../app/settings.dart';
 import '../../domain/domain.dart';
 import '../../sanskrit/transliteration.dart' show convert;
+import '../../shared/data/dhatu_choice.dart';
+import '../../shared/data/word_lists.dart';
 import '../compare/agreement.dart';
 import '../compare/compare_analysis_screen.dart';
 import '../split/split_view.dart';
@@ -113,9 +115,9 @@ class _AnalyseWordScreenState extends State<AnalyseWordScreen> {
   }
 
   void _open(Task task, String input,
-      {FeatureValue? gender, String? prefix}) {
-    widget.onOpenTool
-        ?.call(entryFor(task), input, gender: gender, prefix: prefix);
+      {FeatureValue? gender, String? prefix, VerbPrayoga? prayoga}) {
+    widget.onOpenTool?.call(entryFor(task), input,
+        gender: gender, prefix: prefix, prayoga: prayoga);
   }
 
   @override
@@ -342,10 +344,17 @@ class _AnalyseWordScreenState extends State<AnalyseWordScreen> {
   }
 
   /// The text "All forms" hands to the generator: the lemma for a noun; for
-  /// a verb or a participle the root without its prefix (a prefixed analysis
-  /// has the prefix in its lemma, `Af_gam`, and a participle's root is its
-  /// base), so the generator can look the root up.
+  /// a verb or a participle the exact dhātu key where the analysis gives the
+  /// gaṇa (the same choice as the Reader's word sheet), else the root without
+  /// its prefix (a prefixed analysis has the prefix in its lemma, `Af_gam`, and
+  /// a participle's root is its base), so the generator can look the root up.
   String _formsInput(Analysis a) {
+    final key = dhatuKeyFor(context.read<DhatuList>(),
+        root: _rootOf(a), features: a.features, homonym: a.homonym);
+    return key ?? _rootOf(a).display(Script.devanagari);
+  }
+
+  SanskritText _rootOf(Analysis a) {
     var wx = switch (a.wordClass) {
       WordClass.participle => (a.base ?? a.lemma).wx,
       _ => a.lemma.wx,
@@ -354,7 +363,7 @@ class _AnalyseWordScreenState extends State<AnalyseWordScreen> {
     if (prefix != null && wx.startsWith('${prefix}_')) {
       wx = wx.substring(prefix.length + 1);
     }
-    return SanskritText(wx).display(Script.devanagari);
+    return SanskritText(wx);
   }
 
   /// The headword for the dictionary: the lemma, without the prefix of a
@@ -371,12 +380,20 @@ class _AnalyseWordScreenState extends State<AnalyseWordScreen> {
   List<Widget> _actions(Analysis a) {
     if (widget.onOpenTool == null) return const [];
     final lemma = a.lemma.display(Script.devanagari);
+    // A causative verb opens in the ṇijanta voice; the generator has no forms
+    // for the desiderative or the intensive, nor for a kṛt of a derived root.
+    final voice = verbVoiceFor(a.features);
+    final derivedKrt = a.wordClass == WordClass.participle &&
+        a.features.any((f) => f.kind == FeatureKind.sanadi);
     final forms = switch (a.wordClass) {
       WordClass.noun => Task.nounForms,
-      WordClass.verb => Task.verbForms,
-      WordClass.participle => Task.krtForms,
+      WordClass.verb when voice.offered => Task.verbForms,
+      WordClass.participle when !derivedKrt => Task.krtForms,
       _ => null,
     };
+    final prefix = a.prefix == null
+        ? null
+        : context.read<PrefixList>().keyFor(a.prefix!.wx) ?? a.prefix!.wx;
     final gender = [
       for (final f in a.features)
         if (f.kind == FeatureKind.gender && f.value != FeatureValue.unknown)
@@ -385,8 +402,11 @@ class _AnalyseWordScreenState extends State<AnalyseWordScreen> {
     return [
       if (forms != null)
         TextButton(
-          onPressed: () => _open(forms, forms == Task.nounForms ? lemma : _formsInput(a),
-              gender: gender, prefix: a.prefix?.wx),
+          onPressed: () => _open(
+              forms, forms == Task.nounForms ? lemma : _formsInput(a),
+              gender: gender,
+              prefix: prefix,
+              prayoga: a.wordClass == WordClass.verb ? voice.prayoga : null),
           child: const Text('All forms'),
         ),
       TextButton(

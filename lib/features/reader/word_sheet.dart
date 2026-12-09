@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../app/routes.dart';
 import '../../app/settings.dart';
 import '../../domain/domain.dart';
+import '../../shared/data/dhatu_choice.dart';
 import '../../shared/data/word_lists.dart';
 import '../../shared/field_labels.dart';
 import '../analyse_word/feature_labels.dart';
@@ -34,7 +35,7 @@ void showWordSheet(
             onPressed: () {
               Navigator.of(sheet).pop();
               openTool(context, entryFor(a.task), a.input,
-                  gender: a.gender, prefix: a.prefix);
+                  gender: a.gender, prefix: a.prefix, prayoga: a.prayoga);
             },
             child: Text(a.label),
           ),
@@ -49,39 +50,28 @@ typedef WordAction = ({
   String input,
   FeatureValue? gender,
   String? prefix,
+  VerbPrayoga? prayoga,
 });
 
 /// The dhātu of the list that a word's root is, told by its published gaṇa
 /// (and homonym number): कृ of करोति is not the कृ of class 1, which the bare
 /// root would open. Null when the tags give nothing to choose by.
-String? dhatuKeyOf(ReaderWord word, DhatuList dhatus) {
-  final root = word.root?.wx;
-  if (root == null) return null;
-  final gana = word.features
-      .where((f) => f.kind == FeatureKind.gana)
-      .map((f) => SanskritText.from(f.value.iast, Script.iast).wx)
-      .firstOrNull;
-  var keys = dhatus.keysFor(root);
-  if (gana != null) {
-    keys = [
-      for (final k in keys)
-        if (k.split('_').elementAtOrNull(2) == gana) k,
-    ];
-  }
-  final numbered = word.homonym == null
-      ? null
-      : keys
-          .where((k) => k.split('_').first == '$root${word.homonym}')
-          .firstOrNull;
-  return numbered ?? (gana == null ? null : keys.firstOrNull);
-}
+String? dhatuKeyOf(ReaderWord word, DhatuList dhatus) => dhatuKeyFor(dhatus,
+    root: word.root, features: word.features, homonym: word.homonym);
 
 /// What a word can be opened in, and with what.
 List<WordAction> wordActions(ReaderWord word, AppSettings settings,
     PrefixList prefixes, DhatuList dhatus) {
   WordAction action(String label, Task task, String input,
-          {FeatureValue? gender, String? prefix}) =>
-      (label: label, task: task, input: input, gender: gender, prefix: prefix);
+          {FeatureValue? gender, String? prefix, VerbPrayoga? prayoga}) =>
+      (
+        label: label,
+        task: task,
+        input: input,
+        gender: gender,
+        prefix: prefix,
+        prayoga: prayoga,
+      );
   // Devanagari is the one script the tools never misread.
   String devanagari(SanskritText t) => t.display(Script.devanagari);
 
@@ -94,10 +84,11 @@ List<WordAction> wordActions(ReaderWord word, AppSettings settings,
 
   // A compound member often has no analysis of its own: it is looked up as it
   // stands.
-  final headword = word.dictionaryForm ?? (member ? bare : null);
+  final compound = compoundParts(word) != null;
+  final headword = compound ? null : word.dictionaryForm ?? (member ? bare : null);
 
   WordAction? forms() {
-    if (member) return null;
+    if (member || compound) return null;
     switch (word.wordClass) {
       case WordClass.noun:
         final gender = word.features
@@ -109,22 +100,29 @@ List<WordAction> wordActions(ReaderWord word, AppSettings settings,
             : action('All forms', Task.nounForms, devanagari(word.headword!),
                 gender: gender?.value);
       case WordClass.verb || WordClass.participle:
-        // Never the plain root's forms for a derived root, or for a prefix
-        // the app does not have.
+        // Never the plain root's forms for a derived root (a causative verb
+        // opens in the ṇijanta voice), or for a prefix the app does not have.
         final root = word.root;
-        final prefix = word.prefix;
+        final prefix =
+            word.prefix == null ? null : prefixes.keyFor(word.prefix!);
+        final isVerb = word.wordClass == WordClass.verb;
+        final voice = verbVoiceFor(word.features);
         if (root == null ||
-            word.derived ||
-            (prefix != null && prefixes.entryFor(prefix) == null)) {
+            (word.derived &&
+                !(isVerb &&
+                    voice.offered &&
+                    voice.prayoga != VerbPrayoga.kartari)) ||
+            (word.prefix != null && prefix == null)) {
           return null;
         }
         return action(
             'All forms',
-            word.wordClass == WordClass.verb ? Task.verbForms : Task.krtForms,
+            isVerb ? Task.verbForms : Task.krtForms,
             // The exact dhātu where it can be told, else the root as Analyse
             // a word passes it.
             dhatuKeyOf(word, dhatus) ?? devanagari(root),
-            prefix: prefix);
+            prefix: prefix,
+            prayoga: isVerb ? voice.prayoga : null);
       case WordClass.indeclinable ||
             WordClass.compoundMember ||
             WordClass.other:
@@ -139,6 +137,44 @@ List<WordAction> wordActions(ReaderWord word, AppSettings settings,
       action('Dictionary', Task.dictionary, devanagari(headword)),
     if (all != null) all,
   ];
+}
+
+/// The root's own line: the dhātupāṭha form where the tags have one, else the
+/// root itself, then the gaṇa and the pada. Empty when the tags give none.
+String _rootLine(ReaderWord word, Script script) {
+  SanskritText? published(FeatureKind kind) => word.features
+      .where((f) => f.kind == kind && f.value.iast.isNotEmpty)
+      .map((f) => SanskritText.from(f.value.iast, Script.iast))
+      .firstOrNull;
+  final dhatu = word.dhatu;
+  final parts = dhatu != null
+      ? [dhatu.form, dhatu.gana, dhatu.pada]
+      : [
+          published(FeatureKind.gana) == null &&
+                  published(FeatureKind.pada) == null
+              ? null
+              : word.root,
+          published(FeatureKind.gana),
+          published(FeatureKind.pada),
+        ];
+  return parts.nonNulls.map((t) => t.display(script)).join(' · ');
+}
+
+/// The parts of a compound headword (`इन्द्रिय_अर्थ`), which neither the
+/// dictionary nor the generator knows as a whole; null for any other word.
+List<SanskritText>? compoundParts(ReaderWord word) {
+  final headword = word.headword;
+  if (headword == null ||
+      word.root != null ||
+      (word.wordClass != WordClass.noun && word.wordClass != WordClass.other)) {
+    return null;
+  }
+  final parts = [
+    for (final p in headword.wx.split('_'))
+      if (p.replaceAll(RegExp(r'\d+$'), '').isNotEmpty)
+        SanskritText(p.replaceAll(RegExp(r'\d+$'), '')),
+  ];
+  return headword.wx.contains('_') && parts.length > 1 ? parts : null;
 }
 
 class _WordSheet extends StatelessWidget {
@@ -157,14 +193,8 @@ class _WordSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final script = settings.displayScript.script;
-    final dhatu = word.dhatu;
-    // The pada and gaṇa are on the root's own line when there is one.
-    final features = [
-      for (final f in shownFeatures(word))
-        if (dhatu == null ||
-            (f.kind != FeatureKind.pada && f.kind != FeatureKind.gana))
-          f,
-    ];
+    final features = shownFeatures(word);
+    final rootLine = _rootLine(word, script);
     final others = [
       for (final f in word.features)
         if (f.kind == FeatureKind.unknown) f.original,
@@ -194,6 +224,13 @@ class _WordSheet extends StatelessWidget {
                 TextSpan(
                     text: ' ${word.homonym}', style: theme.textTheme.bodySmall),
             ]))),
+          if (compoundParts(word) case final parts?)
+            gap(Text(
+                'A compound of ${_joinParts([
+                  for (final p in parts) p.display(script),
+                ])}',
+                key: const Key('compound-line'),
+                style: theme.textTheme.bodyLarge)),
           gap(Text(
               wordClassLabel(word.wordClass,
                   language: settings.labelLanguage, display: script),
@@ -205,14 +242,10 @@ class _WordSheet extends StatelessWidget {
             gap(RelationLines(word: word, sentence: sentence, script: script)),
           if (word.hindiMeaning != null)
             gap(Text(word.hindiMeaning!, style: theme.textTheme.bodyLarge)),
-          if (dhatu != null)
+          if (rootLine.isNotEmpty)
             gap(Text(
                 '${toolFieldLabel(ToolField.dhatu, language: settings.labelLanguage, display: script)} '
-                '${[
-                  dhatu.form,
-                  dhatu.gana,
-                  dhatu.pada
-                ].nonNulls.map((t) => t.display(script)).join(' · ')}',
+                '$rootLine',
                 key: const Key('dhatu-line'),
                 style: theme.textTheme.bodyLarge)),
           if (others.isNotEmpty) ...[
@@ -234,3 +267,8 @@ class _WordSheet extends StatelessWidget {
     );
   }
 }
+
+/// "a and b", "a, b and c".
+String _joinParts(List<String> parts) => parts.length < 2
+    ? parts.join()
+    : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';

@@ -5,10 +5,10 @@ import 'engine_marks.dart';
 import 'tool_entries.dart';
 
 /// Called when a row is tapped; a tool opens with an empty input. [gender] and
-/// [prefix] (a prefix key) are passed when the caller knows them ("All forms"
-/// on an analysis), for the tools that take them.
+/// [prefix] (a prefix key) and [prayoga] (the voice) are passed when the caller
+/// knows them ("All forms" on an analysis), for the tools that take them.
 typedef OpenTool = void Function(ToolEntry entry, String input,
-    {FeatureValue? gender, String? prefix});
+    {FeatureValue? gender, String? prefix, VerbPrayoga? prayoga});
 
 /// The Tools tab (`SCREENS.md` section 3): three groups under their headings,
 /// each a grid of two columns of compact cards, so all eight tools fit on one

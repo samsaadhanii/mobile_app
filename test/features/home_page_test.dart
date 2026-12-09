@@ -42,7 +42,7 @@ void main() {
         ],
         child: MaterialApp(
           builder: (context, child) => KeyboardDismiss(child: child!),
-          home: HomePage(onOpen: (e, input, {gender, prefix}) => opened.add('${e.nameEn}|$input')),
+          home: HomePage(onOpen: (e, input, {gender, prefix, prayoga}) => opened.add('${e.nameEn}|$input')),
         ),
       ));
       await tester.pumpAndSettle();

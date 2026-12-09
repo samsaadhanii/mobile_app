@@ -56,6 +56,11 @@ Future<void> main() async {
           'rom': _unescape(e['rom']!),
         },
   ];
+  // Prefixes the generator accepts (checked 9 Dec 2026, U42) that the server's
+  // `pref_info` does not list.
+  for (final e in _extraPrefixes) {
+    if (!prefixes.any((p) => p['wx'] == e['wx'])) prefixes.add(e);
+  }
   final verbs = [
     for (final e in _entries(_block(source, 'root_info')))
       {
@@ -70,3 +75,11 @@ Future<void> main() async {
   File('assets/verblist.json').writeAsStringSync('${encoder.convert(verbs)}\n');
   stdout.writeln('prefixes: ${prefixes.length}, verbs: ${verbs.length}');
 }
+
+const _extraPrefixes = [
+  {'wx': 'awi', 'dev': 'अति', 'rom': 'ati'},
+  {'wx': 'para_Af', 'dev': 'पर_आङ्', 'rom': 'para_āṅ'},
+  {'wx': 'uw_Af', 'dev': 'उत्_आङ्', 'rom': 'ut_āṅ'},
+  {'wx': 'namas', 'dev': 'नमस्', 'rom': 'namas'},
+  {'wx': 'wiras', 'dev': 'तिरस्', 'rom': 'tiras'},
+];

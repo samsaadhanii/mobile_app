@@ -6,6 +6,7 @@ import 'package:mobile_app/features/analyse_word/analyse_word_screen.dart';
 import 'package:mobile_app/features/analyse_word/analysis_card.dart';
 import 'package:mobile_app/features/split/split_screen.dart';
 import 'package:mobile_app/features/task_frame/engine_set.dart';
+import 'package:mobile_app/shared/data/word_lists.dart';
 import 'package:mobile_app/features/task_frame/outcome_view.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,6 +62,14 @@ Future<void> _pump(
     providers: [
       ChangeNotifierProvider.value(value: settings),
       Provider<EngineSet>.value(value: EngineSet({for (final e in engines) e.id: e})),
+      ChangeNotifierProvider<PrefixList>.value(
+          value: PrefixList.fromEntries([ListEntry('Af', 'आङ्', 'āṅ')])),
+      ChangeNotifierProvider<DhatuList>.value(
+          value: DhatuList.fromEntries([
+        ListEntry('kq1_kqF_BvAxiH_karaNe', 'कृ', 'kṛ'),
+        ListEntry('kq3_dukqF_wanAxiH_karaNe', 'कृ', 'kṛ'),
+        ListEntry('gam1_gamLz_BvAxiH_gawO', 'गम्', 'gam'),
+      ])),
     ],
     child: MaterialApp(key: UniqueKey(), home: screen),
   ));
@@ -103,7 +112,7 @@ void main() {
           tester,
           AnalyseWordScreen(
               initialInput: 'xyzq',
-              onOpenTool: (e, input, {gender, prefix}) => opened.add('${e.nameEn}|$input')),
+              onOpenTool: (e, input, {gender, prefix, prayoga}) => opened.add('${e.nameEn}|$input')),
           [_engine(EngineId.samsaadhanii)]);
       await tester.pump();
       await tester.tap(find.text('Split it as a phrase'));
@@ -386,7 +395,7 @@ void main() {
           tester,
           AnalyseWordScreen(
               initialInput: 'rAmaH',
-              onOpenTool: (e, input, {gender, prefix}) => opened.add('${e.nameEn}|$input')),
+              onOpenTool: (e, input, {gender, prefix, prayoga}) => opened.add('${e.nameEn}|$input')),
           [_engine(EngineId.samsaadhanii, analysis: _found(EngineId.samsaadhanii))]);
       await tester.pump();
       await tester.tap(find.text('All forms'));
@@ -401,7 +410,7 @@ void main() {
           tester,
           AnalyseWordScreen(
               initialInput: 'x',
-              onOpenTool: (e, input, {gender, prefix}) =>
+              onOpenTool: (e, input, {gender, prefix, prayoga}) =>
                   opened.add('${e.nameEn}|$input|$prefix')),
           [
             _engine(EngineId.samsaadhanii,
@@ -418,6 +427,60 @@ void main() {
       expect(opened, ['Verb forms|गम्|Af']);
     });
 
+    testWidgets('All forms on करोति opens class 8; a causative opens ṇijanta',
+        (tester) async {
+      final opened = <String>[];
+      await _pump(
+          tester,
+          AnalyseWordScreen(
+              initialInput: 'x',
+              onOpenTool: (e, input, {gender, prefix, prayoga}) =>
+                  opened.add('${e.nameEn}|$input|$prefix|${prayoga?.name}')),
+          [
+            _engine(EngineId.samsaadhanii,
+                analysis: _found(EngineId.samsaadhanii, [
+                  const Analysis(
+                      lemma: SanskritText('kq'),
+                      homonym: 3,
+                      wordClass: WordClass.verb,
+                      features: [
+                        Feature(
+                            FeatureKind.gana, FeatureValue.tanadi, 'tanādiḥ'),
+                      ]),
+                  const Analysis(
+                      lemma: SanskritText('gam'),
+                      homonym: 1,
+                      wordClass: WordClass.verb,
+                      features: [
+                        Feature(FeatureKind.sanadi, FeatureValue.nic, 'ṇic'),
+                        Feature(
+                            FeatureKind.gana, FeatureValue.bhvadi, 'bhvādiḥ'),
+                      ]),
+                  const Analysis(
+                      lemma: SanskritText('gam'),
+                      wordClass: WordClass.verb,
+                      features: [
+                        Feature(FeatureKind.sanadi, FeatureValue.san, 'san'),
+                      ]),
+                  const Analysis(
+                      lemma: SanskritText('A_gam'),
+                      wordClass: WordClass.verb,
+                      prefix: SanskritText('A')),
+                ]))
+          ]);
+      await tester.pump();
+      // The desiderative has no forms, so it has no button.
+      expect(find.text('All forms'), findsNWidgets(3));
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('All forms').at(i));
+      }
+      expect(opened, [
+        'Verb forms|kq3_dukqF_wanAxiH_karaNe|null|kartari',
+        'Verb forms|gam1_gamLz_BvAxiH_gawO|null|nijanta',
+        'Verb forms|गम्|Af|kartari',
+      ]);
+    });
+
     testWidgets('All forms on a participle passes its root, not the participle',
         (tester) async {
       final opened = <String>[];
@@ -425,7 +488,7 @@ void main() {
           tester,
           AnalyseWordScreen(
               initialInput: 'x',
-              onOpenTool: (e, input, {gender, prefix}) =>
+              onOpenTool: (e, input, {gender, prefix, prayoga}) =>
                   opened.add('${e.nameEn}|$input|$prefix')),
           [
             _engine(EngineId.samsaadhanii,
@@ -449,7 +512,7 @@ void main() {
           tester,
           AnalyseWordScreen(
               initialInput: 'x',
-              onOpenTool: (e, input, {gender, prefix}) =>
+              onOpenTool: (e, input, {gender, prefix, prayoga}) =>
                   opened.add('${e.nameEn}|$input|$prefix')),
           [
             _engine(EngineId.samsaadhanii,
@@ -468,7 +531,7 @@ void main() {
       final genders = <FeatureValue?>[];
       Widget screen() => AnalyseWordScreen(
           initialInput: 'x',
-          onOpenTool: (e, input, {gender, prefix}) => genders.add(gender));
+          onOpenTool: (e, input, {gender, prefix, prayoga}) => genders.add(gender));
       await _pump(tester, screen(), [
         _engine(EngineId.samsaadhanii,
             analysis: _found(EngineId.samsaadhanii, [
@@ -554,7 +617,7 @@ void main() {
           tester,
           SplitScreen(
               initialInput: 'rAmAlayaH',
-              onOpenTool: (e, input, {gender, prefix}) => opened.add('${e.nameEn}|$input')),
+              onOpenTool: (e, input, {gender, prefix, prayoga}) => opened.add('${e.nameEn}|$input')),
           [sam]);
       await tester.pump();
       await tester.tap(find.text('ālayaḥ'));

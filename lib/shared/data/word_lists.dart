@@ -97,9 +97,20 @@ class PrefixList extends AssetList {
   PrefixList.fromEntries(super.entries) : super.fromEntries();
 
   ListEntry? entryFor(String key) {
+    final resolved = keyFor(key);
+    if (resolved == null) return null;
     for (final e in _entries) {
-      if (e.wx == key) return e;
+      if (e.wx == resolved) return e;
     }
     return null;
+  }
+
+  /// The list's key for a prefix as an analysis spells it. आङ् is written आ
+  /// (`A`) by the e-reader and the analyser, and `Af` in the list; the
+  /// generator takes only `Af`. Null when the list has no such prefix.
+  String? keyFor(String key) {
+    if (_entries.any((e) => e.wx == key)) return key;
+    final joined = key.split('_').map((s) => s == 'A' ? 'Af' : s).join('_');
+    return joined != key && _entries.any((e) => e.wx == joined) ? joined : null;
   }
 }

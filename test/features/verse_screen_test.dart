@@ -493,10 +493,33 @@ void main() {
     expect(await opened(1), 'कृ');
   });
 
-  testWidgets('a causative offers no All forms; nor an unknown prefix',
+  testWidgets('a causative opens Verb forms in the ṇijanta voice',
+      (tester) async {
+    await pumpWords(tester, [row('पातयति', 'पत्_णिच्{कर्तरि;लट्;प्र;एक}')]);
+    await openSheet(tester);
+    expect(actions(tester), ['Analyse', 'Dictionary', 'All forms']);
+    await choose(tester, 'All forms');
+    final screen = tester.widget<VerbFormsScreen>(find.byType(VerbFormsScreen));
+    // No gaṇa published: the root, as Analyse a word passes it.
+    expect(screen.initialInput, 'पत्');
+    expect(screen.initialPrayoga, VerbPrayoga.nijanta);
+  });
+
+  testWidgets('an ordinary verb opens in the active', (tester) async {
+    await pumpWords(tester, [row('पतति', 'पत्1{कर्तरि;लट्;प्र;एक}')]);
+    await openSheet(tester);
+    await choose(tester, 'All forms');
+    expect(
+        tester
+            .widget<VerbFormsScreen>(find.byType(VerbFormsScreen))
+            .initialPrayoga,
+        VerbPrayoga.kartari);
+  });
+
+  testWidgets('a desiderative, and an unknown prefix, offer no All forms',
       (tester) async {
     await pumpWords(tester, [
-      row('पातयति', 'पत्_णिच्{कर्तरि;लट्;प्र;एक}'),
+      row('पिपतिषति', 'पत्_सन्{कर्तरि;लट्;प्र;एक}'),
       row('नमस्करोति', 'नमस्_कृ3{कर्तरि;लट्;प्र;एक}', at: 2),
     ]);
     await openSheet(tester);
@@ -505,6 +528,38 @@ void main() {
     await tester.pumpAndSettle();
     await openSheet(tester, 1);
     expect(actions(tester), ['Analyse', 'Dictionary']);
+  });
+
+  testWidgets('a compound headword offers neither tool, and names its parts',
+      (tester) async {
+    await pumpWords(tester, [
+      row('इन्द्रियार्थान्', 'इन्द्रिय_अर्थ{पुं;2;बहु}'),
+      row('रामः', 'राम{पुं;1;एक}', at: 2),
+    ]);
+    await openSheet(tester);
+    expect(actions(tester), ['Analyse']);
+    expect(tester.widget<Text>(find.byKey(const Key('compound-line'))).data,
+        'A compound of इन्द्रिय and अर्थ');
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await openSheet(tester, 1);
+    expect(find.byKey(const Key('compound-line')), findsNothing);
+    expect(actions(tester), ['Analyse', 'Dictionary', 'All forms']);
+  });
+
+  testWidgets(
+      'a verb with no dhātupāṭha line: grammar on the rows, root line on the sheet',
+      (tester) async {
+    await pumpWords(tester, [
+      row('क्रीड', 'क्रीड्1{कर्तरि;लोट्;म;एक;परस्मैपदी;भ्वादिः}'),
+      row('करोति', 'कृ3{कर्तरि;लट्;प्र;एक;परस्मैपदी;तनादिः}', at: 2),
+    ]);
+    for (final tag in ['भ्वादिः', 'परस्मैपदी', 'तनादिः']) {
+      expect(find.text(tag), findsNothing, reason: 'row tag $tag');
+    }
+    await openSheet(tester);
+    expect(tester.widget<Text>(find.byKey(const Key('dhatu-line'))).data,
+        'Root भ्वादिः · परस्मैपदी');
   });
 
   testWidgets("the sheet's root line and other tags", (tester) async {
@@ -548,7 +603,7 @@ void main() {
       }),
       screen: () => verseOf(sentencesBook, n: '999'),
     );
-    expect(find.text('1000 Sentences · 999'), findsOneWidget);
+    expect(find.text('1000 Sentences ·\u00A0999'), findsOneWidget);
     expect(find.byType(SegmentedButton<bool>), findsNothing);
     final scheme = Theme.of(tester.element(chips().first)).colorScheme;
     expect(

@@ -234,7 +234,7 @@ void main() {
   test('the Continue row of a book of sentences, and of combined verses', () {
     expect(
         continueLabel(_position(sentencesBook, '999'), Script.devanagari),
-        'Continue: 1000 Sentences · 999');
+        'Continue: 1000 Sentences ·\u00A0999');
     expect(continueLabel(_position(gitaBook, '004-006'), Script.devanagari),
         'Continue: Gītā 2.4-6');
   });

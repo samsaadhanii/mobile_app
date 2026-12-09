@@ -38,7 +38,7 @@ void main() {
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!),
-        home: ToolsListPage(onOpen: (e, input, {gender, prefix}) => opened.add('${e.nameEn}|$input')),
+        home: ToolsListPage(onOpen: (e, input, {gender, prefix, prayoga}) => opened.add('${e.nameEn}|$input')),
       ),
     ));
     await tester.pumpAndSettle();

@@ -102,7 +102,7 @@ Future<void> _pump(
         initialGender: gender,
         onOpenTool: onOpen == null
             ? null
-            : (e, i, {gender, prefix}) => onOpen('${e.nameEn}|$i'),
+            : (e, i, {gender, prefix, prayoga}) => onOpen('${e.nameEn}|$i'),
       ),
     ),
   ));

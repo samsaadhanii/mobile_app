@@ -14,39 +14,40 @@ import '../features/tools/tool_entries.dart';
 /// Opens the screen for [entry], with [input] filled in for the task screens
 /// (Analyse a word, Split and analyse, Noun forms, Verb forms, Kṛt forms, Join
 /// words, Dictionary). Noun forms also takes the [gender] and Verb and Kṛt forms
-/// the [prefix] when the caller has them. Dhātupāṭha has no screen yet and
+/// the [prefix], and Verb forms the [prayoga], when the caller has them. Dhātupāṭha has no screen yet and
 /// opens a placeholder (D5 forbids the web page).
 void openTool(BuildContext context, ToolEntry entry, String input,
-    {FeatureValue? gender, String? prefix}) {
+    {FeatureValue? gender, String? prefix, VerbPrayoga? prayoga}) {
   final Widget page = switch (entry.task) {
     Task.analyseWord => AnalyseWordScreen(
         initialInput: input,
-        onOpenTool: (e, i, {gender, prefix}) => openTool(context, e, i, gender: gender, prefix: prefix),
+        onOpenTool: (e, i, {gender, prefix, prayoga}) => openTool(context, e, i, gender: gender, prefix: prefix, prayoga: prayoga),
       ),
     Task.splitText => SplitScreen(
         initialInput: input,
-        onOpenTool: (e, i, {gender, prefix}) => openTool(context, e, i, gender: gender, prefix: prefix),
+        onOpenTool: (e, i, {gender, prefix, prayoga}) => openTool(context, e, i, gender: gender, prefix: prefix, prayoga: prayoga),
       ),
     Task.nounForms => NounFormsScreen(
         initialInput: input,
         initialGender: gender,
-        onOpenTool: (e, i, {gender, prefix}) => openTool(context, e, i, gender: gender, prefix: prefix),
+        onOpenTool: (e, i, {gender, prefix, prayoga}) => openTool(context, e, i, gender: gender, prefix: prefix, prayoga: prayoga),
       ),
     Task.verbForms => VerbFormsScreen(
         initialInput: input,
         initialPrefix: prefix,
-        onOpenTool: (e, i, {gender, prefix}) => openTool(context, e, i, gender: gender, prefix: prefix),
+        initialPrayoga: prayoga ?? VerbPrayoga.kartari,
+        onOpenTool: (e, i, {gender, prefix, prayoga}) => openTool(context, e, i, gender: gender, prefix: prefix, prayoga: prayoga),
       ),
     Task.krtForms => KrtFormsScreen(
         initialInput: input,
         initialPrefix: prefix,
-        onOpenTool: (e, i, {gender, prefix}) =>
-            openTool(context, e, i, gender: gender, prefix: prefix),
+        onOpenTool: (e, i, {gender, prefix, prayoga}) =>
+            openTool(context, e, i, gender: gender, prefix: prefix, prayoga: prayoga),
       ),
     Task.joinWords => JoinWordsScreen(
         initialInput: input,
-        onOpenTool: (e, i, {gender, prefix}) =>
-            openTool(context, e, i, gender: gender, prefix: prefix),
+        onOpenTool: (e, i, {gender, prefix, prayoga}) =>
+            openTool(context, e, i, gender: gender, prefix: prefix, prayoga: prayoga),
       ),
     Task.dictionary => DictionaryScreen(initialInput: input),
     _ => ComingSoonPage(title: entry.nameEn),

@@ -28,6 +28,7 @@ class VerbFormsScreen extends StatefulWidget {
     super.key,
     this.initialInput = '',
     this.initialPrefix,
+    this.initialPrayoga = VerbPrayoga.kartari,
     this.onOpenTool,
   });
 
@@ -38,6 +39,9 @@ class VerbFormsScreen extends StatefulWidget {
   /// The prefix key when the caller knows it ("All forms" on a prefixed
   /// analysis).
   final String? initialPrefix;
+
+  /// The voice to open in (ṇijanta for a causative).
+  final VerbPrayoga initialPrayoga;
 
   /// Opens another tool ("Analyse this form", "Kṛt forms of this root").
   final OpenTool? onOpenTool;
@@ -54,7 +58,7 @@ class _VerbFormsScreenState extends State<VerbFormsScreen> {
   /// The dhātu key, the prefix key (null for none) and the voice.
   String? _root;
   late String? _prefix = widget.initialPrefix;
-  VerbPrayoga _prayoga = VerbPrayoga.kartari;
+  late VerbPrayoga _prayoga = widget.initialPrayoga;
 
   /// What the user passed in when it is not a dhātu of the list.
   String? _unknownRoot;

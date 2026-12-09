@@ -538,5 +538,30 @@
     "wx": "su",
     "dev": "सु",
     "rom": "su"
+  },
+  {
+    "wx": "awi",
+    "dev": "अति",
+    "rom": "ati"
+  },
+  {
+    "wx": "para_Af",
+    "dev": "पर_आङ्",
+    "rom": "para_āṅ"
+  },
+  {
+    "wx": "uw_Af",
+    "dev": "उत्_आङ्",
+    "rom": "ut_āṅ"
+  },
+  {
+    "wx": "namas",
+    "dev": "नमस्",
+    "rom": "namas"
+  },
+  {
+    "wx": "wiras",
+    "dev": "तिरस्",
+    "rom": "tiras"
   }
 ]

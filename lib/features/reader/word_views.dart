@@ -25,14 +25,18 @@ Color readerGrey(ColorScheme scheme) => readableOn(
     scheme.surfaceContainerLow,
     scheme.brightness == Brightness.light ? Colors.black : Colors.white);
 
-/// The mapped features in the app's fixed order. Unmapped values are in the
-/// word sheet.
+/// The mapped features in the app's fixed order, for the rows and the sheet's
+/// tags. The pada and gaṇa of a root are on the sheet's root line, so rows show
+/// grammar only; unmapped values are in the word sheet.
 List<Feature> shownFeatures(ReaderWord word) => orderedFeatures(Analysis(
       lemma: word.headword ?? word.text,
       wordClass: word.wordClass,
       features: [
         for (final f in word.features)
-          if (f.kind != FeatureKind.unknown) f,
+          if (f.kind != FeatureKind.unknown &&
+              f.kind != FeatureKind.pada &&
+              f.kind != FeatureKind.gana)
+            f,
       ],
     ));
 

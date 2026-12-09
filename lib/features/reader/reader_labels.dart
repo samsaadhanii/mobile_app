@@ -148,7 +148,8 @@ String countLabel(
 /// book with parts names the part, as its chapter numbers start again in each.
 String continueLabel(ReadingPosition p, Script display) {
   if (p.bookTitle == sentencesTitle) {
-    return 'Continue: $sentencesTitle · ${numberText(p.verse)}';
+    // No-break space: the number stays with the dot at large text sizes.
+    return 'Continue: $sentencesTitle ·\u00A0${numberText(p.verse)}';
   }
   final name = p.bookTitle == gitaTitle ? 'Gītā' : bookName(p.bookTitle);
   final section = p.section.isEmpty

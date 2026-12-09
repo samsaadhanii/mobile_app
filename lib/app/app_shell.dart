@@ -33,11 +33,11 @@ class _AppShellState extends State<AppShell> {
         index: _index,
         children: [
           HomePage(
-              onOpen: (entry, input, {gender, prefix}) =>
-                  openTool(context, entry, input, gender: gender, prefix: prefix)),
+              onOpen: (entry, input, {gender, prefix, prayoga}) =>
+                  openTool(context, entry, input, gender: gender, prefix: prefix, prayoga: prayoga)),
           ToolsListPage(
-              onOpen: (entry, input, {gender, prefix}) =>
-                  openTool(context, entry, input, gender: gender, prefix: prefix)),
+              onOpen: (entry, input, {gender, prefix, prayoga}) =>
+                  openTool(context, entry, input, gender: gender, prefix: prefix, prayoga: prayoga)),
           _readShown ? const ReadPage() : const SizedBox.shrink(),
           const SettingsPage(),
         ],
