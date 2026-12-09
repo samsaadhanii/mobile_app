@@ -63,16 +63,24 @@ ReaderWord _word(Row r) {
     supplied: supplied,
     headword: tags.headword,
     homonym: tags.homonym,
+    dictionaryForm: tags.dictionaryForm,
+    root: tags.root,
+    prefix: tags.prefix,
+    derived: tags.derived,
+    dhatu: tags.dhatu,
+    // A kṛt form is a participle, as in Analyse a word; a case alone makes a
+    // noun (अहम् has no gender).
     wordClass: tags.finiteVerb
         ? WordClass.verb
-        : tags.indeclinable
-            ? WordClass.indeclinable
-            : compoundMember
-                ? WordClass.compoundMember
-                : kinds.contains(FeatureKind.gender) &&
-                        kinds.contains(FeatureKind.vibhakti)
-                    ? WordClass.noun
-                    : WordClass.other,
+        : kinds.contains(FeatureKind.krtPratyaya) && !compoundMember
+            ? WordClass.participle
+            : tags.indeclinable
+                ? WordClass.indeclinable
+                : compoundMember
+                    ? WordClass.compoundMember
+                    : kinds.contains(FeatureKind.vibhakti)
+                        ? WordClass.noun
+                        : WordClass.other,
     features: tags.features,
     relations: parseRelations('${r['kaaraka_sambandha'] ?? ''}'),
     hindiMeaning: hindi.isEmpty || hindi == '-' ? null : hindi,

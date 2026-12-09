@@ -152,18 +152,27 @@ class ReaderVerse {
   final String label;
   final List<SanskritText> lines;
 
+  /// The verse numbers this entry covers: 4, 5 and 6 for "004-006". Empty
+  /// when its id holds none.
+  final List<int> covers;
+
   const ReaderVerse(
-      {required this.number, required this.label, required this.lines});
+      {required this.number,
+      required this.label,
+      required this.lines,
+      this.covers = const []});
 
   @override
   bool operator ==(Object other) =>
       other is ReaderVerse &&
       other.number == number &&
       other.label == label &&
-      listEq(other.lines, lines);
+      listEq(other.lines, lines) &&
+      listEq(other.covers, covers);
 
   @override
-  int get hashCode => Object.hash(number, label, listHash(lines));
+  int get hashCode =>
+      Object.hash(number, label, listHash(lines), listHash(covers));
 
   @override
   String toString() => 'ReaderVerse($label)';
@@ -196,6 +205,32 @@ class ReaderRelation {
   String toString() => 'ReaderRelation(${name?.wx ?? code}, $target)';
 }
 
+/// What is published about the root in the dhātupāṭha.
+class ReaderDhatu {
+  /// The root with its markers (`asaz`, `dukqF`).
+  final SanskritText? form;
+  final SanskritText? gana;
+
+  /// Parasmaipadī, ātmanepadī or ubhayapadī.
+  final SanskritText? pada;
+
+  const ReaderDhatu({this.form, this.gana, this.pada});
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReaderDhatu &&
+      other.form == form &&
+      other.gana == gana &&
+      other.pada == pada;
+
+  @override
+  int get hashCode => Object.hash(form, gana, pada);
+
+  @override
+  String toString() =>
+      'ReaderDhatu(${form?.wx}, ${gana?.wx}, ${pada?.wx})';
+}
+
 class ReaderWord {
   /// Position in prose (anvaya) order, e.g. "3.1"; null when not given.
   final String? anvayaPosition;
@@ -213,6 +248,22 @@ class ReaderWord {
   /// The dictionary form, without its homonym number; null when not given.
   final SanskritText? headword;
   final int? homonym;
+
+  /// The word to look up in a dictionary: the headword, or the root alone
+  /// where the headword is a prefixed or derived root.
+  final SanskritText? dictionaryForm;
+
+  /// The root of a verb or participle, without prefix or sanādi suffix; null
+  /// when the tags do not say.
+  final SanskritText? root;
+
+  /// The root's prefixes as the app's prefix key (`sam_Af`); null for none.
+  final String? prefix;
+
+  /// Causative, desiderative, intensive or denominative: the plain root's
+  /// forms are not this word's.
+  final bool derived;
+  final ReaderDhatu? dhatu;
   final WordClass wordClass;
   final List<Feature> features;
   final List<ReaderRelation> relations;
@@ -227,6 +278,11 @@ class ReaderWord {
     this.supplied = false,
     this.headword,
     this.homonym,
+    this.dictionaryForm,
+    this.root,
+    this.prefix,
+    this.derived = false,
+    this.dhatu,
     required this.wordClass,
     this.features = const [],
     this.relations = const [],
@@ -242,6 +298,11 @@ class ReaderWord {
       other.supplied == supplied &&
       other.headword == headword &&
       other.homonym == homonym &&
+      other.dictionaryForm == dictionaryForm &&
+      other.root == root &&
+      other.prefix == prefix &&
+      other.derived == derived &&
+      other.dhatu == dhatu &&
       other.wordClass == wordClass &&
       listEq(other.features, features) &&
       listEq(other.relations, relations) &&
@@ -255,6 +316,11 @@ class ReaderWord {
       supplied,
       headword,
       homonym,
+      dictionaryForm,
+      root,
+      prefix,
+      derived,
+      dhatu,
       wordClass,
       listHash(features),
       listHash(relations),

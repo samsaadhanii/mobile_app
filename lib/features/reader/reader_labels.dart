@@ -23,7 +23,8 @@ const _englishNames = {
   'रघुवंशम्': 'Raghuvaṃśa',
   'लीलावती': 'Līlāvatī',
   'वेद': 'Ṛgveda',
-  'सङ्क्षेपरामायणम्': 'Saṅkṣeparāmāyaṇa',
+  // Two words, so that a narrow card breaks between them.
+  'सङ्क्षेपरामायणम्': 'Saṅkṣepa Rāmāyaṇa',
   'सुन्दरकाण्डम्': 'Sundarakāṇḍa',
 };
 
@@ -42,8 +43,8 @@ final _digits = RegExp(r'\d+');
 String numberText(String id) =>
     id.replaceAllMapped(_digits, (m) => int.parse(m[0]!).toString());
 
-String _devanagariDigits(String s) => s.replaceAllMapped(
-    RegExp('[0-9]'), (m) => '०१२३४५६७८९'[int.parse(m[0]!)]);
+String _devanagariDigits(String s) =>
+    s.replaceAllMapped(RegExp('[0-9]'), (m) => '०१२३४५६७८९'[int.parse(m[0]!)]);
 
 /// A Sanskrit label given in IAST, with its number, in the display script.
 String _sanskritNumber(String number, Script script) =>
@@ -52,19 +53,78 @@ String _sanskritNumber(String number, Script script) =>
 String _sanskrit(String iast, Script script) =>
     SanskritText.from(iast, Script.iast).display(script);
 
-/// "Chapter 3" / "अध्यायः ३", or "Lesson 3" / "पाठः ३".
+/// The part and sub-part titles a chapter is under, as published.
+String sectionOf(ReaderBook book, ReaderChapterRef chapter) {
+  final part = book.parts[chapter.part - 1];
+  return [
+    part.title.published,
+    part.subParts[chapter.subPart - 1].title.published
+  ].where((t) => t.isNotEmpty).join(' ');
+}
+
+/// The book whose chapters are the e-reader's groups of verses, with no name
+/// of their own: they are called by the verses they hold.
+const _groupsBookId = 'sanksheparamayanam';
+
+bool isGroupsBook(ReaderChapterRef chapter) => chapter.bookId == _groupsBookId;
+
+/// What the book calls its chapters: IAST and English. By book id, and for the
+/// Upaniṣads by the one in hand.
+(String, String) _division(ReaderChapterRef chapter, String section) =>
+    switch (chapter.bookId) {
+      '1000-sentences' => ('pāṭhaḥ', 'Lesson'),
+      'raghuvamsham' || 'sundarakandam' => ('sargaḥ', 'Sarga'),
+      'veda' => ('sūktam', 'Sūkta'),
+      'upanishad' when section.startsWith('कठोपनिषद्') => ('vallī', 'Vallī'),
+      'upanishad' when section.startsWith('केनोपनिषत्') => (
+          'khaṇḍaḥ',
+          'Khaṇḍa'
+        ),
+      _ => ('adhyāyaḥ', 'Chapter'),
+    };
+
+/// "Chapter 3" / "अध्यायः ३", or the book's own name for the division.
 String chapterLabel(
-  String chapter, {
-  required bool sentences,
+  ReaderChapterRef chapter, {
+  required String section,
   required LabelLanguage language,
   required Script display,
 }) {
-  if (language == LabelLanguage.english) {
-    return '${sentences ? 'Lesson' : 'Chapter'} ${numberText(chapter)}';
-  }
-  return '${_sanskrit(sentences ? 'pāṭhaḥ' : 'adhyāyaḥ', display)} '
-      '${_sanskritNumber(numberText(chapter), display)}';
+  final (iast, english) = _division(chapter, section);
+  final number = numberText(chapter.chapter);
+  return language == LabelLanguage.english
+      ? '$english $number'
+      : '${_sanskrit(iast, display)} ${_sanskritNumber(number, display)}';
 }
+
+/// "Verses 11–20" / "श्लोकाः ११–२०"; null when the verses carry no numbers.
+String? verseRangeLabel(
+  List<ReaderVerse> verses, {
+  required LabelLanguage language,
+  required Script display,
+}) {
+  final numbers = [for (final v in verses) ...v.covers]..sort();
+  if (numbers.isEmpty) return null;
+  final range = '${numbers.first}–${numbers.last}';
+  return language == LabelLanguage.english
+      ? 'Verses $range'
+      : '${_sanskrit('ślokāḥ', display)} ${_sanskritNumber(range, display)}';
+}
+
+/// How many verses a chapter has: the different verse numbers its entries
+/// cover, an entry without a number counting as one. A book of sentences
+/// counts its entries.
+int verseCount(List<ReaderVerse> verses, {required bool sentences}) {
+  if (sentences) return verses.length;
+  return {for (final v in verses) ...v.covers}.length +
+      verses.where((v) => v.covers.isEmpty).length;
+}
+
+/// "2.47"; a book of sentences numbers through the whole book.
+String verseReference(String bookTitle, String chapter, String verse) =>
+    bookTitle == sentencesTitle
+        ? numberText(verse)
+        : '${numberText(chapter)}.${numberText(verse)}';
 
 /// "43 verses" / "४३ श्लोकाः", or "50 sentences" / "५० वाक्यानि".
 String countLabel(
@@ -94,6 +154,6 @@ String continueLabel(ReadingPosition p, Script display) {
   final section = p.section.isEmpty
       ? ''
       : ', ${SanskritText.from(p.section, Script.devanagari).display(display)}';
-  return 'Continue: $name$section ${numberText(p.chapter.chapter)}.'
-      '${numberText(p.verse)}';
+  return 'Continue: $name$section '
+      '${verseReference(p.bookTitle, p.chapter.chapter, p.verse)}';
 }

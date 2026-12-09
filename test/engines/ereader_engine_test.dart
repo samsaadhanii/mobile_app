@@ -118,12 +118,12 @@ void main() {
     });
 
     test('a value that cannot be mapped is kept as text', () {
-      final tags = parseTags('अस्2{कर्तरि;लट्;प्र;एक;परस्मैपदी;असँ;अदादिः}');
-      expect(tags.unmapped, ['असँ']);
-      final kept = tags.features
-          .singleWhere((f) => f.kind == FeatureKind.unknown);
-      expect(kept.original, 'असँ');
-      expect(kept.text, SanskritText.from('असँ', Script.devanagari));
+      final tags = parseTags('वात(वा1;क्त;ध्;अदादिः)');
+      expect(tags.unmapped, containsAll(['ध्']));
+      final kept =
+          tags.features.singleWhere((f) => f.original == 'ध्');
+      expect(kept.kind, FeatureKind.unknown);
+      expect(kept.text, SanskritText.from('ध्', Script.devanagari));
     });
 
     test('a kṛt suffix with its lakāra does not make a finite verb', () {

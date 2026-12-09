@@ -8,9 +8,8 @@ import 'reader_labels.dart';
 import 'reader_library.dart';
 import 'reader_state_view.dart';
 
-/// How many verses each chapter has; a chapter the files have nothing for is
-/// not in it.
-typedef _Counts = Map<ReaderChapterRef, int>;
+/// Each chapter's verses; a chapter the files have nothing for is not in it.
+typedef _Counts = Map<ReaderChapterRef, List<ReaderVerse>>;
 
 /// A book: its chapters, under the titles of its parts (`SCREENS.md` 8.2).
 class BookScreen extends StatefulWidget {
@@ -46,12 +45,12 @@ class _BookScreenState extends State<BookScreen> {
 
   Outcome<_Counts> _countsOf(List<ReaderChapterRef> chapters,
       List<Outcome<List<ReaderVerse>>> answers) {
-    final counts = <ReaderChapterRef, int>{};
+    final counts = <ReaderChapterRef, List<ReaderVerse>>{};
     ResultSource? source;
     for (final (i, answer) in answers.indexed) {
       switch (answer) {
         case Found(:final value, source: final s):
-          counts[chapters[i]] = value.length;
+          counts[chapters[i]] = value;
           source = s;
         case NotFound():
           break;
@@ -104,22 +103,31 @@ class _BookScreenState extends State<BookScreen> {
           rows.add(heading(sub.title, theme.textTheme.titleMedium));
         }
         for (final chapter in sub.chapters) {
-          final count = counts[chapter];
+          final verses = counts[chapter];
+          final section = sectionOf(widget.book, chapter);
+          // A group of verses is named by them and needs no count.
+          final range = verses == null || !isGroupsBook(chapter)
+              ? null
+              : verseRangeLabel(verses,
+                  language: settings.labelLanguage, display: script);
           rows.add(ListTile(
-            title: Text(chapterLabel(chapter.chapter,
-                sentences: sentences,
-                language: settings.labelLanguage,
-                display: script)),
-            subtitle: count == null
+            title: Text(range ??
+                chapterLabel(chapter,
+                    section: section,
+                    language: settings.labelLanguage,
+                    display: script)),
+            subtitle: verses == null || range != null
                 ? null
-                : Text(countLabel(count,
+                : Text(countLabel(verseCount(verses, sentences: sentences),
                     sentences: sentences,
                     language: settings.labelLanguage,
                     display: script)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => ChapterScreen(
-                  bookTitle: widget.book.title.published, chapter: chapter),
+                  bookTitle: widget.book.title.published,
+                  section: section,
+                  chapter: chapter),
             )),
           ));
         }

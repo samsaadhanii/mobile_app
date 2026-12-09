@@ -26,4 +26,8 @@ class EreaderLibrary implements ReaderLibrary {
   @override
   Future<Outcome<List<ReaderVerse>>> verses(ReaderChapterRef chapter) =>
       _engine.verses(chapter);
+
+  @override
+  Future<Outcome<ReaderVerseAnalysis>> analysis(ReaderVerseRef verse) =>
+      _engine.analysis(verse);
 }

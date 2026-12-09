@@ -10,4 +10,7 @@ abstract interface class ReaderLibrary {
   Future<Outcome<List<ReaderBook>>> serverBooks();
 
   Future<Outcome<List<ReaderVerse>>> verses(ReaderChapterRef chapter);
+
+  /// A verse's word analysis; found with no sentences when it has none.
+  Future<Outcome<ReaderVerseAnalysis>> analysis(ReaderVerseRef verse);
 }

@@ -4,6 +4,7 @@ import '../../domain/domain.dart';
 import 'ids.dart';
 import 'legacy_index.dart';
 import 'text.dart';
+import 'verse_numbers.dart';
 
 /// A book of the catalogue, with the title of each part as published, which
 /// is also the name of its folder on the server.
@@ -121,5 +122,6 @@ List<String> publishedLines(Row r) {
 ReaderVerse _verse(String number, Row r) => ReaderVerse(
       number: number,
       label: '${r['slokano']}'.trim(),
+      covers: versesCovered(number),
       lines: [for (final l in publishedLines(r)) sanskrit(l)],
     );

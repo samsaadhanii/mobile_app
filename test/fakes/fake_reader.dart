@@ -43,15 +43,32 @@ final newBook = book('hitopadesha', 'हितोपदेशः', {
   ('', ''): ['1'],
 });
 
-ReaderVerse verse(String number, String line) => ReaderVerse(
-    number: number,
-    label: number,
-    lines: [SanskritText.from(line, Script.devanagari)]);
+ReaderVerse verse(String number, String line, {List<int>? covers}) =>
+    ReaderVerse(
+        number: number,
+        label: number,
+        lines: [SanskritText.from(line, Script.devanagari)],
+        covers: covers ?? [if (int.tryParse(number) case final n?) n]);
 
 /// Books and verses held in memory. [offline] fails every call that would use
 /// the network; the Gītā never does.
 class FakeReader implements ReaderLibrary {
-  FakeReader({this.offline = false, this.verseCount = 3});
+  FakeReader({
+    this.offline = false,
+    this.verseCount = 3,
+    this.books,
+    this.chapters = const {},
+    this.analyses = const {},
+  });
+
+  /// The server's books, where a test needs its own.
+  final List<ReaderBook>? books;
+
+  /// The verses of a chapter, where [verseCount] alike rows will not do.
+  final Map<ReaderChapterRef, List<ReaderVerse>> chapters;
+
+  /// The analysis of a verse; a verse that is not here has none.
+  final Map<ReaderVerseRef, ReaderVerseAnalysis> analyses;
 
   bool offline;
   int verseCount;
@@ -65,7 +82,7 @@ class FakeReader implements ReaderLibrary {
     bookCalls++;
     return offline
         ? const Unreachable('offline')
-        : Found([upanishads, sentencesBook, newBook], source);
+        : Found(books ?? [upanishads, sentencesBook, newBook], source);
   }
 
   @override
@@ -73,8 +90,20 @@ class FakeReader implements ReaderLibrary {
     if (offline && chapter.bookId != gitaBook.id) {
       return const Unreachable('offline');
     }
-    return Found([
-      for (var i = 1; i <= verseCount; i++) verse('$i', 'धर्मक्षेत्रे $i'),
-    ], source);
+    return Found(
+        chapters[chapter] ??
+            [
+              for (var i = 1; i <= verseCount; i++)
+                verse('$i', 'धर्मक्षेत्रे $i'),
+            ],
+        source);
+  }
+
+  @override
+  Future<Outcome<ReaderVerseAnalysis>> analysis(ReaderVerseRef verse) async {
+    if (offline && verse.chapter.bookId != gitaBook.id) {
+      return const Unreachable('offline');
+    }
+    return Found(analyses[verse] ?? const ReaderVerseAnalysis([]), source);
   }
 }
